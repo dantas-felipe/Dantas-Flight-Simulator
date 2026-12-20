@@ -243,28 +243,60 @@ aircraftLoader.load(
   }
 );
   
-  // Câmera com acompanhamento contínuo do dedo
-  let dragging = false;
+  
+  // Câmera com rotação e zoom por gestos
   let lastX = 0;
   let lastY = 0;
-
   let angle = 0;
   let elevation = 0.25;
+  let cameraDistance = 90;
+  let pinchDistance = 0;
 
   const sensitivity = 0.004;
+  const pointers = new Map();
 
   renderer.domElement.style.touchAction = 'none';
 
-  renderer.domElement.addEventListener('pointerdown', (e) => {
-    dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
+  function getPinchDistance() {
+    const points = Array.from(pointers.values());
+    if (points.length < 2) return 0;
 
+    const dx = points[0].x - points[1].x;
+    const dy = points[0].y - points[1].y;
+
+    return Math.hypot(dx, dy);
+  }
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     renderer.domElement.setPointerCapture(e.pointerId);
+
+    if (pointers.size === 1) {
+      lastX = e.clientX;
+      lastY = e.clientY;
+    } else if (pointers.size === 2) {
+      pinchDistance = getPinchDistance();
+    }
   });
 
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!pointers.has(e.pointerId)) return;
+
+    if (pointers.size >= 2) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      const newDistance = getPinchDistance();
+
+      if (pinchDistance > 0) {
+        cameraDistance -= (newDistance - pinchDistance) * 0.15;
+        cameraDistance = THREE.MathUtils.clamp(
+          cameraDistance, 25, 220
+        );
+      }
+
+      pinchDistance = newDistance;
+      return;
+    }
 
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
@@ -272,18 +304,23 @@ aircraftLoader.load(
     angle -= dx * sensitivity;
     elevation += dy * sensitivity;
 
-    elevation = THREE.MathUtils.clamp(
-      elevation,
-      -0.2,
-      0.9
-    );
+    elevation = THREE.MathUtils.clamp(elevation, -0.2, 0.9);
 
     lastX = e.clientX;
     lastY = e.clientY;
+
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
 
-  function stopDragging() {
-    dragging = false;
+  function stopDragging(e) {
+    pointers.delete(e.pointerId);
+    pinchDistance = pointers.size === 2 ? getPinchDistance() : 0;
+
+    if (pointers.size === 1) {
+      const remaining = Array.from(pointers.values())[0];
+      lastX = remaining.x;
+      lastY = remaining.y;
+    }
   }
 
   renderer.domElement.addEventListener('pointerup', stopDragging);
@@ -293,8 +330,8 @@ aircraftLoader.load(
   function animate() {
     requestAnimationFrame(animate);
 
-    camera.position.x = Math.sin(angle) * 90;
-    camera.position.z = -100 + Math.cos(angle) * 90;
+    camera.position.x = Math.sin(angle) * cameraDistance;
+camera.position.z = -100 + Math.cos(angle) * cameraDistance;
     camera.position.y = 35 + elevation * 100;
 
     camera.lookAt(0, 0, -100);
