@@ -77,6 +77,9 @@ body {
 <script type="module">
 import * as THREE from 'three';
 
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+
+
 try {
 
   const scene = new THREE.Scene();
@@ -189,7 +192,56 @@ try {
     scene.add(mountain);
   }
 
-  
+  // Carregamento do Cessna 172
+const aircraftStatus = document.createElement('div');
+aircraftStatus.textContent = 'Aeronave: carregando...';
+document.getElementById('hud').appendChild(aircraftStatus);
+
+const aircraftLoader = new GLTFLoader();
+
+aircraftLoader.load(
+  './assets/aircraft/cessna172.glb',
+
+  function (gltf) {
+    const aircraft = gltf.scene;
+
+    // Calcula as dimensões do modelo
+    const box = new THREE.Box3().setFromObject(aircraft);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+
+    box.getSize(size);
+    box.getCenter(center);
+
+    // Ajusta o tamanho proporcionalmente
+    const maxDimension = Math.max(size.x, size.y, size.z);
+
+    if (maxDimension > 0) {
+      aircraft.scale.setScalar(14 / maxDimension);
+    }
+
+    // Centraliza e posiciona a aeronave
+    aircraft.position.x = -center.x * aircraft.scale.x;
+    aircraft.position.z = -center.z * aircraft.scale.z;
+
+    const scaledBox = new THREE.Box3().setFromObject(aircraft);
+    aircraft.position.y -= scaledBox.min.y;
+
+    aircraft.position.z -= 100;
+
+    scene.add(aircraft);
+
+    aircraftStatus.textContent = 'Aeronave: Cessna 172 carregado';
+    console.log('Cessna 172 carregado com sucesso!');
+  },
+
+  undefined,
+
+  function (error) {
+    aircraftStatus.textContent = 'Erro ao carregar o Cessna 172';
+    console.error('Erro no modelo:', error);
+  }
+);
   
   // Câmera com acompanhamento contínuo do dedo
   let dragging = false;
