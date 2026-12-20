@@ -190,57 +190,56 @@ try {
   }
 
   
-  // Controle de câmera otimizado para Android
+  
+  // Câmera com acompanhamento contínuo do dedo
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
 
   let angle = 0;
-  let targetAngle = 0;
-
   let elevation = 0.25;
-  let targetElevation = 0.25;
+
+  const sensitivity = 0.004;
 
   renderer.domElement.style.touchAction = 'none';
 
-  renderer.domElement.addEventListener('pointerdown', e => {
+  renderer.domElement.addEventListener('pointerdown', (e) => {
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
+
     renderer.domElement.setPointerCapture(e.pointerId);
   });
 
-  renderer.domElement.addEventListener('pointerup', () => {
-    dragging = false;
-  });
-
-  renderer.domElement.addEventListener('pointercancel', () => {
-    dragging = false;
-  });
-
-  renderer.domElement.addEventListener('pointermove', e => {
+  renderer.domElement.addEventListener('pointermove', (e) => {
     if (!dragging) return;
 
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
 
-    targetAngle -= dx * 0.003;
-    targetElevation += dy * 0.002;
+    angle -= dx * sensitivity;
+    elevation += dy * sensitivity;
 
-    targetElevation = THREE.MathUtils.clamp(
-      targetElevation, -0.2, 0.9
+    elevation = THREE.MathUtils.clamp(
+      elevation,
+      -0.2,
+      0.9
     );
 
     lastX = e.clientX;
     lastY = e.clientY;
   });
 
+  function stopDragging() {
+    dragging = false;
+  }
+
+  renderer.domElement.addEventListener('pointerup', stopDragging);
+  renderer.domElement.addEventListener('pointercancel', stopDragging);
+  renderer.domElement.addEventListener('lostpointercapture', stopDragging);
+
   function animate() {
     requestAnimationFrame(animate);
-
-    // Suavização progressiva
-    angle += (targetAngle - angle) * 0.12;
-    elevation += (targetElevation - elevation) * 0.12;
 
     camera.position.x = Math.sin(angle) * 180;
     camera.position.z = Math.cos(angle) * 180;
