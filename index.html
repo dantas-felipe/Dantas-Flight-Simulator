@@ -95,12 +95,12 @@ try {
   camera.lookAt(0, 0, -100);
 
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: false,
     powerPreference: 'high-performance'
   });
 
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   document.body.appendChild(renderer.domElement);
@@ -189,31 +189,46 @@ try {
     scene.add(mountain);
   }
 
-  // Controle de câmera pelo toque
+  
+  // Controle de câmera otimizado para Android
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
+
   let angle = 0;
+  let targetAngle = 0;
+
   let elevation = 0.25;
+  let targetElevation = 0.25;
+
+  renderer.domElement.style.touchAction = 'none';
 
   renderer.domElement.addEventListener('pointerdown', e => {
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
   });
 
-  window.addEventListener('pointerup', () => {
+  renderer.domElement.addEventListener('pointerup', () => {
     dragging = false;
   });
 
-  window.addEventListener('pointermove', e => {
+  renderer.domElement.addEventListener('pointercancel', () => {
+    dragging = false;
+  });
+
+  renderer.domElement.addEventListener('pointermove', e => {
     if (!dragging) return;
 
-    angle -= (e.clientX - lastX) * 0.004;
-    elevation += (e.clientY - lastY) * 0.003;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
 
-    elevation = THREE.MathUtils.clamp(
-      elevation, -0.2, 0.9
+    targetAngle -= dx * 0.003;
+    targetElevation += dy * 0.002;
+
+    targetElevation = THREE.MathUtils.clamp(
+      targetElevation, -0.2, 0.9
     );
 
     lastX = e.clientX;
@@ -223,9 +238,12 @@ try {
   function animate() {
     requestAnimationFrame(animate);
 
+    // Suavização progressiva
+    angle += (targetAngle - angle) * 0.12;
+    elevation += (targetElevation - elevation) * 0.12;
+
     camera.position.x = Math.sin(angle) * 180;
     camera.position.z = Math.cos(angle) * 180;
-
     camera.position.y = 35 + elevation * 100;
 
     camera.lookAt(0, 0, -100);
