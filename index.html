@@ -76,12 +76,11 @@ body {
 
 <script type="module">
 import * as THREE from 'three';
-
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-
-
+import { createHUD } from './src/ui/hud.js';
+  
 try {
-
+  const hud = createHUD();
   const scene = new THREE.Scene();
 
   scene.background = new THREE.Color(0x87ceeb);
@@ -193,9 +192,6 @@ try {
   }
 
   // Carregamento do Cessna 172
-const aircraftStatus = document.createElement('div');
-aircraftStatus.textContent = 'Aeronave: carregando...';
-document.getElementById('hud').appendChild(aircraftStatus);
 
 const aircraftLoader = new GLTFLoader();
 
@@ -277,14 +273,14 @@ previousPhysicsPosition.copy(aircraft.position);
 
 scene.add(aircraft);
 
-    aircraftStatus.textContent = 'Aeronave: Cessna 172 carregado';
+    hud.setAircraftStatus('Aeronave: Cessna 172 carregado');
     console.log('Cessna 172 carregado com sucesso!');
   },
 
   undefined,
 
   function (error) {
-    aircraftStatus.textContent = 'Erro ao carregar o Cessna 172';
+    hud.setAircraftStatus('Erro ao carregar o Cessna 172');
     console.error('Erro no modelo:', error);
   }
 );
@@ -374,6 +370,8 @@ scene.add(aircraft);
   renderer.domElement.addEventListener('lostpointercapture', stopDragging);
 
   function animate(timestamp) {
+
+    hud.updateSpeed(aircraftSpeed);
     requestAnimationFrame(animate);
 
     // Controle do tempo real
@@ -465,12 +463,7 @@ camera.lookAt(
   targetZ
 );
     // Atualização da indicação de velocidade
-if (aircraftStatus) {
-  aircraftStatus.textContent =
-    'Cessna 172 | Velocidade: ' +
-    aircraftSpeed.toFixed(1) +
-    ' unidades/s';
-}
+hud.updateSpeed(aircraftSpeed);
     renderer.render(scene, camera);
   }
 
