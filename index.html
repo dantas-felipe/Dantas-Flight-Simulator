@@ -394,10 +394,6 @@ scene.add(aircraft);
 if (aircraft) {
     let physicsSteps = 0;
 
-      if (lastFrameTime === timestamp) {
-        previousPhysicsPosition.copy(physicsPosition);
-    }
-
     while (
         physicsAccumulator >= PHYSICS_DT &&
         physicsSteps < MAX_PHYSICS_STEPS
@@ -491,7 +487,7 @@ document.addEventListener("visibilitychange", () => {
     }
 });
 
-  animate();
+  requestAnimationFrame(animate);
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
