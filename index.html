@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dantas Flight Simulator</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #87ceeb;
+}
+
+#hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: white;
+  background: rgba(0,0,0,.55);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 2;
+}
+
+#help {
+  position: absolute;
+  bottom: 15px;
+  width: 100%;
+  text-align: center;
+  color: white;
+  text-shadow: 1px 1px 3px black;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+#error {
+  position: absolute;
+  inset: 20px;
+  color: white;
+  z-index: 5;
+  display: none;
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+
+<body>
+
+<div id="hud">
+  <strong>DANTAS FLIGHT SIMULATOR</strong><br>
+  DFS — Versão inicial<br>
+  Motor gráfico: Three.js<br>
+  Cenário: Teste 3D
+</div>
+
+<div id="help">
+  Arraste o dedo na tela para movimentar a câmera.
+</div>
+
+<div id="error"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+try {
+
+  const scene = new THREE.Scene();
+
+  scene.background = new THREE.Color(0x87ceeb);
+  scene.fog = new THREE.Fog(0x87ceeb, 250, 1200);
+
+  const camera = new THREE.PerspectiveCamera(
+    65,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    2000
+  );
+
+  camera.position.set(0, 85, 180);
+  camera.lookAt(0, 0, -100);
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance'
+  });
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  document.body.appendChild(renderer.domElement);
+
+  // Iluminação
+  const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+  sunlight.position.set(-100, 200, 100);
+  scene.add(sunlight);
+
+  scene.add(new THREE.HemisphereLight(
+    0xcceeff,
+    0x667755,
+    1.5
+  ));
+
+  // Terreno
+  const groundGeometry = new THREE.PlaneGeometry(2000, 2000, 1, 1);
+  const groundMaterial = new THREE.MeshStandardMaterial({
+    color: 0x527d43,
+    roughness: 1
+  });
+
+  const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -1;
+  scene.add(ground);
+
+  // Pista de pouso
+  const runway = new THREE.Mesh(
+    new THREE.BoxGeometry(24, 0.5, 650),
+    new THREE.MeshStandardMaterial({
+      color: 0x34383c,
+      roughness: 0.95
+    })
+  );
+
+  runway.position.set(0, 0, -250);
+  scene.add(runway);
+
+  // Laterais da pista
+  for (const x of [-11, 11]) {
+    const line = new THREE.Mesh(
+      new THREE.BoxGeometry(0.35, 0.08, 640),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+
+    line.position.set(x, 0.3, -250);
+    scene.add(line);
+  }
+
+  // Marcas centrais
+  for (let z = 50; z > -570; z -= 35) {
+    const mark = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.08, 18),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+
+    mark.position.set(0, 0.32, z);
+    scene.add(mark);
+  }
+
+  // Montanhas simples no horizonte
+  const mountainMaterial = new THREE.MeshStandardMaterial({
+    color: 0x657c61,
+    roughness: 1
+  });
+
+  for (let i = 0; i < 22; i++) {
+    const height = 35 + Math.random() * 65;
+
+    const mountain = new THREE.Mesh(
+      new THREE.ConeGeometry(
+        35 + Math.random() * 35,
+        height,
+        6
+      ),
+      mountainMaterial
+    );
+
+    mountain.position.set(
+      (i - 11) * 100,
+      height / 2 - 1,
+      -650 - Math.random() * 120
+    );
+
+    scene.add(mountain);
+  }
+
+  // Controle de câmera pelo toque
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+  let angle = 0;
+  let elevation = 0.25;
+
+  renderer.domElement.addEventListener('pointerdown', e => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  window.addEventListener('pointerup', () => {
+    dragging = false;
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+
+    angle -= (e.clientX - lastX) * 0.004;
+    elevation += (e.clientY - lastY) * 0.003;
+
+    elevation = THREE.MathUtils.clamp(
+      elevation, -0.2, 0.9
+    );
+
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    camera.position.x = Math.sin(angle) * 180;
+    camera.position.z = Math.cos(angle) * 180;
+
+    camera.position.y = 35 + elevation * 100;
+
+    camera.lookAt(0, 0, -100);
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+      window.innerWidth,
+      window.innerHeight
+    );
+  });
+
+} catch (error) {
+  const box = document.getElementById('error');
+  box.style.display = 'block';
+  box.textContent = 'Erro ao iniciar o DFS: ' + error.message;
+  console.error(error);
+}
+</script>
+
+</body>
+</html>
