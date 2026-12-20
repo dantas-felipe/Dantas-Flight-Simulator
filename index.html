@@ -203,6 +203,17 @@ let aircraft = null;
 let aircraftSpeed = 0;
 let aircraftHeading = 0;
 let aircraftAcceleration = 0;
+
+  // Sistema de tempo da física
+const PHYSICS_DT = 1 / 120;
+const MAX_FRAME_DT = 0.1;
+const MAX_PHYSICS_STEPS = 12;
+
+let physicsAccumulator = 0;
+let lastFrameTime = null;
+
+const physicsPosition = new THREE.Vector3();
+const previousPhysicsPosition = new THREE.Vector3();
   
 // Controle inicial de aceleração
 function accelerateAircraft(value) {
@@ -260,7 +271,11 @@ aircraftLoader.load(
     aircraft.position.z -= 100;
     aircraft.rotation.y = Math.PI;
 
-    scene.add(aircraft);
+// Inicializa a posição usada pela física
+physicsPosition.copy(aircraft.position);
+previousPhysicsPosition.copy(aircraft.position);
+
+scene.add(aircraft);
 
     aircraftStatus.textContent = 'Aeronave: Cessna 172 carregado';
     console.log('Cessna 172 carregado com sucesso!');
@@ -358,42 +373,86 @@ aircraftLoader.load(
   renderer.domElement.addEventListener('pointercancel', stopDragging);
   renderer.domElement.addEventListener('lostpointercapture', stopDragging);
 
-  function animate() {
+  function animate(timestamp) {
     requestAnimationFrame(animate);
 
-    // Física básica de aceleração e movimento
+    // Controle do tempo real
+    if (lastFrameTime === null) {
+        lastFrameTime = timestamp;
+    }
+
+    let frameTime = (timestamp - lastFrameTime) / 1000;
+    lastFrameTime = timestamp;
+
+    frameTime = THREE.MathUtils.clamp(
+        frameTime, 0, MAX_FRAME_DT
+    );
+
+    physicsAccumulator += frameTime;
+
+    // Física com passo fixo de 120 Hz
 if (aircraft) {
-  const deltaTime = 0.016;
+    let physicsSteps = 0;
 
-  aircraftSpeed += aircraftAcceleration * deltaTime;
+      if (lastFrameTime === timestamp) {
+        previousPhysicsPosition.copy(physicsPosition);
+    }
 
-  aircraftSpeed = THREE.MathUtils.clamp(
-    aircraftSpeed, 0, 70
-  );
+    while (
+        physicsAccumulator >= PHYSICS_DT &&
+        physicsSteps < MAX_PHYSICS_STEPS
+    ) {
+        previousPhysicsPosition.copy(physicsPosition);
 
-  // Resistência gradual ao movimento
-if (aircraftAcceleration === 0 && aircraftSpeed > 0) {
-  aircraftSpeed = Math.max(
-    0, aircraftSpeed - 0.8 * deltaTime
-  );
-}
+        const deltaTime = PHYSICS_DT;
 
-// A aceleração retorna gradualmente a zero
-if (aircraftAcceleration > 0) {
-  aircraftAcceleration = Math.max(
-    0, aircraftAcceleration - 2 * deltaTime
-  );
-} else if (aircraftAcceleration < 0) {
-  aircraftAcceleration = Math.min(
-    0, aircraftAcceleration + 2 * deltaTime
-  );
-}
+        aircraftSpeed += aircraftAcceleration * deltaTime;
 
-  aircraft.position.x +=
-    Math.sin(aircraftHeading) * aircraftSpeed * deltaTime;
+        aircraftSpeed = THREE.MathUtils.clamp(
+            aircraftSpeed, 0, 70
+        );
 
-  aircraft.position.z -=
-    Math.cos(aircraftHeading) * aircraftSpeed * deltaTime;
+        // Resistência gradual ao movimento
+        if (aircraftAcceleration === 0 && aircraftSpeed > 0) {
+            aircraftSpeed = Math.max(
+                0, aircraftSpeed - 0.8 * deltaTime
+            );
+        }
+
+        // A aceleração retorna gradualmente a zero
+        if (aircraftAcceleration > 0) {
+            aircraftAcceleration = Math.max(
+                0, aircraftAcceleration - 2 * deltaTime
+            );
+        } else if (aircraftAcceleration < 0) {
+            aircraftAcceleration = Math.min(
+                0, aircraftAcceleration + 2 * deltaTime
+            );
+        }
+
+        physicsPosition.x +=
+            Math.sin(aircraftHeading) * aircraftSpeed * deltaTime;
+
+        physicsPosition.z -=
+            Math.cos(aircraftHeading) * aircraftSpeed * deltaTime;
+
+        physicsAccumulator -= PHYSICS_DT;
+        physicsSteps++;
+    }
+
+    // Evita acumular atraso excessivo
+    if (physicsSteps >= MAX_PHYSICS_STEPS) {
+        physicsAccumulator = 0;
+    }
+
+    // Interpolação visual
+    const alpha = physicsAccumulator / PHYSICS_DT;
+
+    aircraft.position.lerpVectors(
+        previousPhysicsPosition,
+        physicsPosition,
+        alpha
+    );
 }
 
     // Câmera acompanha a aeronave
@@ -418,6 +477,19 @@ if (aircraftStatus) {
 }
     renderer.render(scene, camera);
   }
+
+  // Reinicia o relógio ao retornar à página
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        lastFrameTime = null;
+        physicsAccumulator = 0;
+
+        if (aircraft) {
+            physicsPosition.copy(aircraft.position);
+            previousPhysicsPosition.copy(aircraft.position);
+        }
+    }
+});
 
   animate();
 
