@@ -293,8 +293,8 @@ aircraftLoader.load(
   function animate() {
     requestAnimationFrame(animate);
 
-    camera.position.x = Math.sin(angle) * 180;
-    camera.position.z = Math.cos(angle) * 180;
+    camera.position.x = Math.sin(angle) * 90;
+    camera.position.z = Math.cos(angle) * 90;
     camera.position.y = 35 + elevation * 100;
 
     camera.lookAt(0, 0, -100);
