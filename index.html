@@ -202,12 +202,13 @@ const aircraftLoader = new GLTFLoader();
 let aircraft = null;
 let aircraftSpeed = 0;
 let aircraftHeading = 0;
+let aircraftAcceleration = 0;
   
 // Controle inicial de aceleração
 function accelerateAircraft(value) {
-  aircraftSpeed += value;
-  aircraftSpeed = THREE.MathUtils.clamp(
-    aircraftSpeed, 0, 70
+  aircraftAcceleration += value;
+  aircraftAcceleration = THREE.MathUtils.clamp(
+    aircraftAcceleration, -8, 8
   );
 }
 
@@ -360,13 +361,39 @@ aircraftLoader.load(
   function animate() {
     requestAnimationFrame(animate);
 
-    // Movimento inicial da aeronave
-if (aircraft && aircraftSpeed > 0) {
+    // Física básica de aceleração e movimento
+if (aircraft) {
+  const deltaTime = 0.016;
+
+  aircraftSpeed += aircraftAcceleration * deltaTime;
+
+  aircraftSpeed = THREE.MathUtils.clamp(
+    aircraftSpeed, 0, 70
+  );
+
+  // Resistência gradual ao movimento
+if (aircraftAcceleration === 0 && aircraftSpeed > 0) {
+  aircraftSpeed = Math.max(
+    0, aircraftSpeed - 0.8 * deltaTime
+  );
+}
+
+// A aceleração retorna gradualmente a zero
+if (aircraftAcceleration > 0) {
+  aircraftAcceleration = Math.max(
+    0, aircraftAcceleration - 2 * deltaTime
+  );
+} else if (aircraftAcceleration < 0) {
+  aircraftAcceleration = Math.min(
+    0, aircraftAcceleration + 2 * deltaTime
+  );
+}
+
   aircraft.position.x +=
-    Math.sin(aircraftHeading) * aircraftSpeed * 0.016;
+    Math.sin(aircraftHeading) * aircraftSpeed * deltaTime;
 
   aircraft.position.z -=
-    Math.cos(aircraftHeading) * aircraftSpeed * 0.016;
+    Math.cos(aircraftHeading) * aircraftSpeed * deltaTime;
 }
 
     // Câmera acompanha a aeronave
