@@ -199,11 +199,40 @@ document.getElementById('hud').appendChild(aircraftStatus);
 
 const aircraftLoader = new GLTFLoader();
 
+let aircraft = null;
+let aircraftSpeed = 0;
+let aircraftHeading = 0;
+  
+// Controle inicial de aceleração
+function accelerateAircraft(value) {
+  aircraftSpeed += value;
+  aircraftSpeed = THREE.MathUtils.clamp(
+    aircraftSpeed, 0, 70
+  );
+}
+
+// Controles de velocidade na tela
+const throttleUp = document.createElement('button');
+throttleUp.textContent = 'ACELERAR +';
+throttleUp.style.cssText =
+  'position:fixed;bottom:25px;right:20px;z-index:1000;padding:15px;background:#16833b;color:white;border:0;border-radius:8px;font-weight:bold;';
+
+const throttleDown = document.createElement('button');
+throttleDown.textContent = 'REDUZIR -';
+throttleDown.style.cssText =
+  'position:fixed;bottom:25px;right:145px;z-index:1000;padding:15px;background:#a83232;color:white;border:0;border-radius:8px;font-weight:bold;';
+
+throttleUp.onclick = () => accelerateAircraft(5);
+throttleDown.onclick = () => accelerateAircraft(-5);
+
+document.body.appendChild(throttleUp);
+document.body.appendChild(throttleDown);
+
 aircraftLoader.load(
   './assets/aircraft/cessna172.glb',
 
   function (gltf) {
-    const aircraft = gltf.scene;
+    aircraft = gltf.scene;
 
     // Calcula as dimensões do modelo
     const box = new THREE.Box3().setFromObject(aircraft);
@@ -330,12 +359,35 @@ aircraftLoader.load(
   function animate() {
     requestAnimationFrame(animate);
 
-    camera.position.x = Math.sin(angle) * cameraDistance;
-camera.position.z = -100 + Math.cos(angle) * cameraDistance;
-    camera.position.y = 35 + elevation * 100;
+    // Movimento inicial da aeronave
+if (aircraft && aircraftSpeed > 0) {
+  aircraft.position.x +=
+    Math.sin(aircraftHeading) * aircraftSpeed * 0.016;
 
-    camera.lookAt(0, 0, -100);
+  aircraft.position.z -=
+    Math.cos(aircraftHeading) * aircraftSpeed * 0.016;
+}
 
+    // Câmera acompanha a aeronave
+const targetX = aircraft ? aircraft.position.x : 0;
+const targetZ = aircraft ? aircraft.position.z : -100;
+
+camera.position.x = targetX + Math.sin(angle) * cameraDistance;
+camera.position.z = targetZ + Math.cos(angle) * cameraDistance;
+camera.position.y = 35 + elevation * 100;
+
+camera.lookAt(
+  targetX,
+  aircraft ? aircraft.position.y + 3 : 0,
+  targetZ
+);
+    // Atualização da indicação de velocidade
+if (aircraftStatus) {
+  aircraftStatus.textContent =
+    'Cessna 172 | Velocidade: ' +
+    aircraftSpeed.toFixed(1) +
+    ' unidades/s';
+}
     renderer.render(scene, camera);
   }
 
