@@ -79,6 +79,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import { createHUD } from './src/ui/hud.js';
 import { setupThrottle } from './src/controls/throttle.js';
+import { createEngineSystem } from './src/physics/engine.js';
+import { createPropellerSystem } from './src/physics/propeller.js';
   
 try {
   const hud = createHUD();
@@ -199,15 +201,14 @@ const aircraftLoader = new GLTFLoader();
 let aircraft = null;
 let aircraftSpeed = 0;
 let aircraftHeading = 0;
-let throttlePower = 0;
 
-// Integração da manete de potência
+// Sistemas independentes
+const engine = createEngineSystem();
+const propeller = createPropellerSystem();
+
+// Integração da manete com o motor
 setupThrottle((power) => {
-  throttlePower = THREE.MathUtils.clamp(
-    Number(power) || 0,
-    0,
-    100
-  );
+  engine.setThrottle(power);
 });
 
 // Sistema de tempo da física
@@ -220,7 +221,6 @@ let lastFrameTime = null;
 
 const physicsPosition = new THREE.Vector3();
 const previousPhysicsPosition = new THREE.Vector3();
-
 aircraftLoader.load(
   './assets/aircraft/cessna172.glb',
 
@@ -386,26 +386,31 @@ if (aircraft) {
 
         const deltaTime = PHYSICS_DT;
 
-// Potência selecionada na manete: 0 a 100%
-const throttleRatio = throttlePower / 100;
+// Atualiza o motor
+const engineState = engine.update(
+  deltaTime,
+  aircraftSpeed
+);
 
-// Modelo provisório de força do motor
-const engineAcceleration = throttleRatio * 8.0;
+// Atualiza a hélice
+const propellerState = propeller.update(
+  engineState.power,
+  aircraftSpeed
+);
 
-// Resistência ao rolamento
+// Resistências ao movimento
 const rollingResistance = 0.15;
 
-// Resistência aerodinâmica simplificada
 const aerodynamicDrag =
   0.0015 * aircraftSpeed * aircraftSpeed;
 
-// Aceleração resultante
+// Tração resultante
 const netAcceleration =
-  engineAcceleration -
+  propellerState.thrustAcceleration -
   rollingResistance -
   aerodynamicDrag;
 
-// Atualiza a velocidade sem permitir movimento negativo
+// Atualiza a velocidade
 aircraftSpeed = THREE.MathUtils.clamp(
   aircraftSpeed + netAcceleration * deltaTime,
   0,
