@@ -210,7 +210,9 @@ let aircraftHeading = 0;
 const engine = createEngineSystem(
   cessna172Config.engine
 );
-const propeller = createPropellerSystem();
+const propeller = createPropellerSystem(
+  cessna172Config.propeller
+);
 
 const engineInstruments = createEngineInstruments(
   cessna172Config.instruments
