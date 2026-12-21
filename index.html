@@ -207,7 +207,9 @@ let aircraft = null;
 let aircraftSpeed = 0;
 let aircraftHeading = 0;
 
-const engine = createEngineSystem();
+const engine = createEngineSystem(
+  cessna172Config.engine
+);
 const propeller = createPropellerSystem();
 
 const engineInstruments = createEngineInstruments(

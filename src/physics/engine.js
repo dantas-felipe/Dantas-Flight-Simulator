@@ -1,10 +1,16 @@
-export function createEngineSystem() {
-  const IDLE_RPM = 700;
-  const MAX_RPM = 2700;
-  const STARTER_RPM = 350;
-  const STARTER_DURATION = 1.8;
-  const RPM_RESPONSE = 4;
-  const RPM_DECAY = 2.5;
+
+export function createEngineSystem(config = {}) {
+  const IDLE_RPM = config.idleRPM ?? 700;
+  const MAX_RPM = config.maxRPM ?? 2700;
+  const STARTER_RPM = config.starterRPM ?? 350;
+  const STARTER_DURATION = config.starterDuration ?? 1.8;
+  const STARTER_RESPONSE = config.starterResponse ?? 8;
+  const RPM_RESPONSE = config.rpmResponse ?? 4;
+  const RPM_DECAY = config.rpmDecay ?? 2.5;
+
+  const MAX_PROPELLER_LOAD = config.maxPropellerLoad ?? 180;
+  const PROPELLER_LOAD_SPEED = config.propellerLoadSpeed ?? 70;
+  const SINGLE_MAGNETO_FACTOR = config.singleMagnetoFactor ?? 0.9;
 
   let throttle = 0;
   let running = false;
@@ -73,7 +79,7 @@ export function createEngineSystem() {
     if (starting) {
       starterElapsed += dt;
 
-      const response = 1 - Math.exp(-8 * dt);
+      const response = 1 - Math.exp(-STARTER_RESPONSE * dt);
       rpm += (STARTER_RPM - rpm) * response;
 
       if (starterElapsed >= STARTER_DURATION) {
@@ -84,7 +90,10 @@ export function createEngineSystem() {
     }
 
     if (running) {
-      const propellerLoad = Math.min(speed / 70, 1) * 180;
+      const propellerLoad = Math.min(
+        speed / PROPELLER_LOAD_SPEED,
+        1
+      ) * MAX_PROPELLER_LOAD;
 
       const targetRPM =
         IDLE_RPM +
@@ -101,7 +110,8 @@ export function createEngineSystem() {
       }
     }
 
-    const magnetoFactor = ignition === 'BOTH' ? 1 : 0.9;
+    const magnetoFactor =
+      ignition === 'BOTH' ? 1 : SINGLE_MAGNETO_FACTOR;
 
     const powerOutput = running
       ? (throttle / 100) *

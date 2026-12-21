@@ -17,7 +17,22 @@ export const cessna172Config = Object.freeze({
   engine: Object.freeze({
     type: 'piston',
     configuration: 'four-cylinder',
-    ignitionPositions: ['OFF', 'LEFT', 'RIGHT', 'BOTH']
+
+    ignitionPositions: ['OFF', 'LEFT', 'RIGHT', 'BOTH'],
+
+    idleRPM: 700,
+    maxRPM: 2700,
+
+    starterRPM: 350,
+    starterDuration: 1.8,
+    starterResponse: 8,
+
+    rpmResponse: 4,
+    rpmDecay: 2.5,
+
+    maxPropellerLoad: 180,
+    propellerLoadSpeed: 70,
+    singleMagnetoFactor: 0.9
   }),
 
   instruments: Object.freeze({
