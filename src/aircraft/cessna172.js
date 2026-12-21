@@ -35,6 +35,16 @@ export const cessna172Config = Object.freeze({
     singleMagnetoFactor: 0.9
   }),
 
+  
+  propeller: Object.freeze({
+    maxThrustAcceleration: 6.0,
+    minEfficiency: 0.45,
+    maxEfficiency: 0.85,
+    peakEfficiencySpeed: 35,
+    efficiencySpeedRange: 100
+  }),
+
+
   instruments: Object.freeze({
     idleFuelFlowKgPerHour: 1.1,
     maxFuelFlowKgPerHour: 34
