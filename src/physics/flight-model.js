@@ -1,0 +1,90 @@
+// Modelo de voo simplificado do C172 (massa pontual + atitude). Unidades SI.
+const G = 9.81, RHO = 1.225, D2R = Math.PI / 180;
+const MASS = 1050, AREA = 16.2, POWER_W = 107000, MAX_THRUST = 2700;
+const CL0 = 0.3, CL_ALPHA = 5.0, CD0 = 0.032, K = 0.054;
+const STALL = 16 * D2R;
+const FLAPS = [ { cl: 0, cd: 0 }, { cl: 0.3, cd: 0.015 }, { cl: 0.6, cd: 0.05 } ];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export function createFlightModel(start) {
+  const s = {};
+
+  function reset() {
+    Object.assign(s, {
+      x: start.x, y: 0, z: start.z, speed: 0, gamma: 0, heading: 0,
+      pitch: 0, bank: 0, onGround: true, stall: false, crashed: false,
+      verticalSpeed: 0
+    });
+  }
+
+  // c: { pitch, roll, yaw (-1 a 1), brake (bool), flaps (0 a 2) }
+  function update(dt, enginePower, c) {
+    if (s.crashed) return s;
+
+    const flap = FLAPS[c.flaps];
+    const authority = clamp((s.speed / 30) ** 2, 0, 1);
+    const alpha = s.pitch - s.gamma;
+    s.stall = !s.onGround && alpha > STALL;
+
+    let cl = CL0 + flap.cl + CL_ALPHA * clamp(alpha, -STALL, STALL);
+    if (s.stall) cl *= clamp(1 - (alpha - STALL) * 4, 0.4, 1);
+    const cd = CD0 + flap.cd + K * cl * cl + (s.stall ? 0.15 : 0);
+
+    const q = 0.5 * RHO * s.speed * s.speed;
+    const lift = q * AREA * cl;
+    const drag = q * AREA * cd;
+    const thrust = enginePower *
+      Math.min(MAX_THRUST, POWER_W / Math.max(s.speed, 1));
+
+    // Atitude
+    s.pitch += c.pitch * 14 * D2R * authority * dt;
+    if (c.roll !== 0) s.bank += c.roll * 35 * D2R * authority * dt;
+    else s.bank -= s.bank * Math.min(1, 0.8 * dt); // asas voltam ao nível
+    s.bank = clamp(s.bank, -60 * D2R, 60 * D2R);
+    if (s.stall) s.pitch -= 10 * D2R * dt; // nariz cai no estol
+    s.pitch = clamp(s.pitch, -30 * D2R, 30 * D2R);
+
+    if (s.onGround) {
+      const normal = Math.max(0, MASS * G - lift - thrust * Math.sin(s.pitch));
+      const friction = (c.brake ? 0.4 : 0.03) * normal;
+      s.speed = Math.max(0,
+        s.speed + (thrust - drag - friction) / MASS * dt);
+      s.pitch = clamp(s.pitch, 0, 14 * D2R);
+      if (c.pitch === 0) s.pitch -= s.pitch * Math.min(1, dt);
+      s.bank = 0;
+      s.gamma = 0;
+      s.heading += c.yaw * Math.min(s.speed, 8) / 8 *
+        clamp(20 / Math.max(s.speed, 20), 0.3, 1) * 0.5 * dt;
+      if (normal === 0) s.onGround = false;
+    } else {
+      const v = Math.max(s.speed, 8);
+      s.speed = Math.max(8, s.speed +
+        ((thrust * Math.cos(alpha) - drag) / MASS - G * Math.sin(s.gamma)) * dt);
+      const up = lift + thrust * Math.sin(alpha);
+      s.gamma += (up * Math.cos(s.bank) - MASS * G * Math.cos(s.gamma)) /
+        (MASS * v) * dt;
+      s.gamma = clamp(s.gamma, -60 * D2R, 45 * D2R);
+      s.heading += (up * Math.sin(s.bank) / (MASS * v * Math.cos(s.gamma)) +
+        c.yaw * 0.08) * dt;
+    }
+
+    const horizontal = s.speed * Math.cos(s.gamma) * dt;
+    s.x += Math.sin(s.heading) * horizontal;
+    s.z -= Math.cos(s.heading) * horizontal;
+    s.verticalSpeed = s.speed * Math.sin(s.gamma);
+    s.y += s.verticalSpeed * dt;
+
+    // Toque no solo
+    if (!s.onGround && s.y < 0) {
+      s.crashed = s.verticalSpeed < -3.5 || Math.abs(s.bank) > 15 * D2R ||
+        s.pitch < -3 * D2R;
+      if (s.crashed) s.speed = 0;
+      Object.assign(s, { y: 0, gamma: 0, bank: 0, verticalSpeed: 0, onGround: true });
+    }
+    s.y = Math.max(0, s.y);
+    return s;
+  }
+
+  reset();
+  return { state: s, update, reset };
+}

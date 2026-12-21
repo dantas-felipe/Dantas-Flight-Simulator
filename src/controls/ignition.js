@@ -102,6 +102,7 @@ export function setupIgnition(onIgnitionChange, onStart) {
   onIgnitionChange(selected);
 
   return {
+    panel,
     getPosition() {
       return selected;
     }

@@ -80,6 +80,7 @@ export function setupFuelSelector(onFuelChange) {
   onFuelChange(selected);
 
   return {
+    panel,
     getPosition() {
       return selected;
     }

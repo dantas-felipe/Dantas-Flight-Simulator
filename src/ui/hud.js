@@ -6,7 +6,6 @@ export function createHUD() {
   }
 
   const aircraftStatus = document.createElement('div');
-  const speedDisplay = document.createElement('div');
   const rpmDisplay = document.createElement('div');
   const engineStatus = document.createElement('div');
 
@@ -20,7 +19,6 @@ export function createHUD() {
   const fuelWarningDisplay = document.createElement('div');
 
   aircraftStatus.textContent = 'Aeronave: carregando...';
-  speedDisplay.textContent = 'Velocidade: 0.0 unidades/s';
   rpmDisplay.textContent = 'RPM: 0';
   engineStatus.textContent = 'Motor: DESLIGADO';
 
@@ -34,7 +32,6 @@ export function createHUD() {
 
   container.append(
     aircraftStatus,
-    speedDisplay,
     rpmDisplay,
     engineStatus,
     separator,
@@ -52,11 +49,16 @@ export function createHUD() {
       aircraftStatus.textContent = message;
     },
 
-    updateSpeed(speed) {
-      const value = Number(speed) || 0;
-
-      speedDisplay.textContent =
-        'Velocidade: ' + value.toFixed(1) + ' unidades/s';
+    updateFlight(s) {
+      const deg = (s.heading * 180 / Math.PI % 360 + 360) % 360;
+      const warning = s.crashed ? 'BATIDA: toque em Reiniciar'
+        : s.stall ? 'ESTOL: baixe o nariz' : '';
+      document.getElementById('flight').textContent =
+        Math.round(s.speed * 1.944) + ' kt | ' +
+        Math.round(s.y * 3.281) + ' ft | ' +
+        Math.round(s.verticalSpeed * 196.85) + ' fpm | ' +
+        String(Math.round(deg) % 360).padStart(3, '0') + '°' +
+        (warning ? ' | ' + warning : '');
     },
 
     updateEngine(rpm, running, starting = false) {

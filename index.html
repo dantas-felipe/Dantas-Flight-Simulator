@@ -18,10 +18,18 @@ body {
   background: #87ceeb;
 }
 
+#flight {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  color: #fff; background: rgba(0,0,0,.6); padding: 6px 12px; border-radius: 6px;
+  font-size: 13px; text-align: center; width: max-content; max-width: 60vw; z-index: 3;
+}
+
 #hud {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  pointer-events: none;
+  right: 12px;
+  top: 64px;
+  max-width: 190px;
   color: white;
   background: rgba(0,0,0,.55);
   padding: 12px;
@@ -68,8 +76,10 @@ body {
   Cenário: Teste 3D
 </div>
 
+<div id="flight"></div>
+
 <div id="help">
-  Arraste o dedo na tela para movimentar a câmera.
+  
 </div>
 
 <div id="error"></div>
@@ -80,11 +90,12 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import { createHUD } from './src/ui/hud.js';
 import { setupThrottle } from './src/controls/throttle.js';
 import { createEngineSystem } from './src/physics/engine.js';
-import { createPropellerSystem } from './src/physics/propeller.js';
 import { setupIgnition } from './src/controls/ignition.js';
 import { createEngineInstruments } from './src/physics/engine-instruments.js';
 import { createFuelSystem } from './src/physics/fuel-system.js';
 import { setupFuelSelector } from './src/controls/fuel-selector.js';
+import { createFlightModel } from './src/physics/flight-model.js';
+import { setupFlightControls } from './src/controls/flight-controls.js';
 import { cessna172Config } from './src/aircraft/cessna172.js';
   
 try {
@@ -92,13 +103,13 @@ try {
   const scene = new THREE.Scene();
 
   scene.background = new THREE.Color(0x87ceeb);
-  scene.fog = new THREE.Fog(0x87ceeb, 250, 1200);
+  scene.fog = new THREE.Fog(0x87ceeb, 800, 7000);
 
   const camera = new THREE.PerspectiveCamera(
     65,
     window.innerWidth / window.innerHeight,
-    0.1,
-    2000
+    0.5,
+    9000
   );
 
   camera.position.set(0, 85, 180);
@@ -127,7 +138,7 @@ try {
   ));
 
   // Terreno
-  const groundGeometry = new THREE.PlaneGeometry(2000, 2000, 1, 1);
+  const groundGeometry = new THREE.PlaneGeometry(40000, 40000);
   const groundMaterial = new THREE.MeshStandardMaterial({
     color: 0x527d43,
     roughness: 1
@@ -193,7 +204,7 @@ try {
     mountain.position.set(
       (i - 11) * 100,
       height / 2 - 1,
-      -650 - Math.random() * 120
+      -3500 - Math.random() * 300
     );
 
     scene.add(mountain);
@@ -204,16 +215,10 @@ try {
 const aircraftLoader = new GLTFLoader();
 
 let aircraft = null;
-let aircraftSpeed = 0;
-let aircraftHeading = 0;
 
 const engine = createEngineSystem(
   cessna172Config.engine
 );
-const propeller = createPropellerSystem(
-  cessna172Config.propeller
-);
-
 const engineInstruments = createEngineInstruments(
   cessna172Config.instruments
 );
@@ -222,12 +227,12 @@ const fuelSystem = createFuelSystem(
   cessna172Config.fuel
 );
 
-setupFuelSelector((position) => {
+const fuelPanel = setupFuelSelector((position) => {
   fuelSystem.setSelector(position);
 });
   
 // Sistema de ignição e partida
-setupIgnition(
+const ignitionPanel = setupIgnition(
   (position) => {
     engine.setIgnition(position);
   },
@@ -257,45 +262,43 @@ const MAX_PHYSICS_STEPS = 12;
 let physicsAccumulator = 0;
 let lastFrameTime = null;
 
-const physicsPosition = new THREE.Vector3();
-const previousPhysicsPosition = new THREE.Vector3();
+const flight = createFlightModel({ x: 0, z: 50 });
+const previous = new THREE.Vector3();
+const current = new THREE.Vector3();
+
+const controls = setupFlightControls({
+  onReset() {
+    flight.reset();
+    current.set(flight.state.x, 0, flight.state.z);
+    previous.copy(current);
+  },
+  systemPanels: [
+    ignitionPanel.panel,
+    fuelPanel.panel,
+    document.getElementById('hud')
+  ]
+});
+current.set(flight.state.x, 0, flight.state.z);
+previous.copy(current);
 
 aircraftLoader.load(
   cessna172Config.modelPath,
 
   function (gltf) {
-    aircraft = gltf.scene;
+    const model = gltf.scene;
+    model.rotation.y = Math.PI;
 
-    // Calcula as dimensões do modelo
-    const box = new THREE.Box3().setFromObject(aircraft);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
+    // Escala pela envergadura real (11 m) e apoia as rodas no solo
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    model.scale.setScalar(11 / Math.max(size.x, size.y, size.z));
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.set(-center.x, -box.min.y, -center.z);
 
-    box.getSize(size);
-    box.getCenter(center);
-
-    // Ajusta o tamanho proporcionalmente
-    const maxDimension = Math.max(size.x, size.y, size.z);
-
-    if (maxDimension > 0) {
-      aircraft.scale.setScalar(14 / maxDimension);
-    }
-
-    // Centraliza e posiciona a aeronave
-    aircraft.position.x = -center.x * aircraft.scale.x;
-    aircraft.position.z = -center.z * aircraft.scale.z;
-
-    const scaledBox = new THREE.Box3().setFromObject(aircraft);
-    aircraft.position.y -= scaledBox.min.y;
-
-    aircraft.position.z -= 100;
-    aircraft.rotation.y = Math.PI;
-
-// Inicializa a posição usada pela física
-physicsPosition.copy(aircraft.position);
-previousPhysicsPosition.copy(aircraft.position);
-
-scene.add(aircraft);
+    aircraft = new THREE.Group();
+    aircraft.rotation.order = 'YXZ';
+    aircraft.add(model);
+    scene.add(aircraft);
 
     hud.setAircraftStatus(
   'Aeronave: ' + cessna172Config.name + ' carregado'
@@ -317,7 +320,7 @@ scene.add(aircraft);
   let lastY = 0;
   let angle = 0;
   let elevation = 0.25;
-  let cameraDistance = 90;
+  let cameraDistance = 30;
   let pinchDistance = 0;
 
   const sensitivity = 0.004;
@@ -358,7 +361,7 @@ scene.add(aircraft);
       if (pinchDistance > 0) {
         cameraDistance -= (newDistance - pinchDistance) * 0.15;
         cameraDistance = THREE.MathUtils.clamp(
-          cameraDistance, 25, 220
+          cameraDistance, 15, 120
         );
       }
 
@@ -397,8 +400,6 @@ scene.add(aircraft);
 
   function animate(timestamp) {
 
-    hud.updateSpeed(aircraftSpeed);
-    
     requestAnimationFrame(animate);
 
     // Controle do tempo real
@@ -423,23 +424,16 @@ if (aircraft) {
         physicsAccumulator >= PHYSICS_DT &&
         physicsSteps < MAX_PHYSICS_STEPS
     ) {
-        previousPhysicsPosition.copy(physicsPosition);
-
+        previous.copy(current);
         const deltaTime = PHYSICS_DT;
+        const engineState = engine.update(
+          deltaTime, flight.state.speed, fuelSystem.hasFuel()
+        );
+        hud.updateEngine(
+          engineState.rpm, engineState.running, engineState.starting
+        );
 
-const engineState = engine.update(
-  deltaTime,
-  aircraftSpeed,
-  fuelSystem.hasFuel()
-);
-
-  hud.updateEngine(
-  engineState.rpm,
-  engineState.running,
-  engineState.starting
-);
-
-  const instrumentState = engineInstruments.update(
+const instrumentState = engineInstruments.update(
   deltaTime,
   engineState
 );
@@ -453,36 +447,9 @@ const fuelState = fuelSystem.consume(
 
 hud.updateFuel(fuelState);
 
-// Atualiza a hélice
-const propellerState = propeller.update(
-  engineState.power,
-  aircraftSpeed
-);
-
-// Resistências ao movimento
-const rollingResistance = 0.15;
-
-const aerodynamicDrag =
-  0.0015 * aircraftSpeed * aircraftSpeed;
-
-// Tração resultante
-const netAcceleration =
-  propellerState.thrustAcceleration -
-  rollingResistance -
-  aerodynamicDrag;
-
-// Atualiza a velocidade
-aircraftSpeed = THREE.MathUtils.clamp(
-  aircraftSpeed + netAcceleration * deltaTime,
-  0,
-  70
-);
-
-        physicsPosition.x +=
-            Math.sin(aircraftHeading) * aircraftSpeed * deltaTime;
-
-        physicsPosition.z -=
-            Math.cos(aircraftHeading) * aircraftSpeed * deltaTime;
+const thrustPower = engineState.power;
+const s = flight.update(deltaTime, thrustPower, controls);
+current.set(s.x, s.y, s.z);
 
         physicsAccumulator -= PHYSICS_DT;
         physicsSteps++;
@@ -493,45 +460,31 @@ aircraftSpeed = THREE.MathUtils.clamp(
         physicsAccumulator = 0;
     }
 
-    // Interpolação visual
-    const alpha = physicsAccumulator / PHYSICS_DT;
-
-    aircraft.position.lerpVectors(
-        previousPhysicsPosition,
-        physicsPosition,
-        alpha
-    );
+    const s = flight.state;
+    aircraft.position.lerpVectors(previous, current, alpha);
+    aircraft.rotation.set(s.pitch, -s.heading, -s.bank);
+    hud.updateFlight(s);
 }
 
-    // Câmera acompanha a aeronave
-const targetX = aircraft ? aircraft.position.x : 0;
-const targetZ = aircraft ? aircraft.position.z : -100;
+    // Câmera segue atrás do avião
+    const target = aircraft ? aircraft.position : current;
+    const yaw = angle - flight.state.heading;
+    camera.position.set(
+      target.x + Math.sin(yaw) * cameraDistance,
+      Math.max(1.5, target.y + elevation * cameraDistance),
+      target.z + Math.cos(yaw) * cameraDistance
+    );
+    camera.lookAt(target.x, target.y + 2, target.z);
 
-camera.position.x = targetX + Math.sin(angle) * cameraDistance;
-camera.position.z = targetZ + Math.cos(angle) * cameraDistance;
-camera.position.y = 35 + elevation * 100;
-
-camera.lookAt(
-  targetX,
-  aircraft ? aircraft.position.y + 3 : 0,
-  targetZ
-);
-    // Atualização da indicação de velocidade
-hud.updateSpeed(aircraftSpeed);
     renderer.render(scene, camera);
   }
 
   // Reinicia o relógio ao retornar à página
-document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-        lastFrameTime = null;
-        physicsAccumulator = 0;
-
-        if (aircraft) {
-            physicsPosition.copy(aircraft.position);
-            previousPhysicsPosition.copy(aircraft.position);
-        }
-    }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    lastFrameTime = null;
+    physicsAccumulator = 0;
+  }
 });
 
   requestAnimationFrame(animate);
