@@ -1,7 +1,19 @@
 
-export function createPropellerSystem() {
-  // Parâmetros iniciais simplificados
-  const MAX_THRUST_ACCELERATION = 6.0;
+export function createPropellerSystem(config = {}) {
+  const MAX_THRUST_ACCELERATION =
+    config.maxThrustAcceleration ?? 6.0;
+
+  const MIN_EFFICIENCY =
+    config.minEfficiency ?? 0.45;
+
+  const MAX_EFFICIENCY =
+    config.maxEfficiency ?? 0.85;
+
+  const PEAK_EFFICIENCY_SPEED =
+    config.peakEfficiencySpeed ?? 35;
+
+  const EFFICIENCY_SPEED_RANGE =
+    config.efficiencySpeedRange ?? 100;
 
   function update(enginePower, airspeed) {
     const power = Math.max(
@@ -14,16 +26,16 @@ export function createPropellerSystem() {
       Number(airspeed) || 0
     );
 
-    // Eficiência simplificada da hélice
     const efficiency = Math.max(
-      0.45,
+      MIN_EFFICIENCY,
       Math.min(
-        0.85,
-        0.85 - Math.abs(speed - 35) / 100
+        MAX_EFFICIENCY,
+        MAX_EFFICIENCY -
+          Math.abs(speed - PEAK_EFFICIENCY_SPEED) /
+          EFFICIENCY_SPEED_RANGE
       )
     );
 
-    // Tração convertida em aceleração
     const thrustAcceleration =
       power *
       MAX_THRUST_ACCELERATION *
