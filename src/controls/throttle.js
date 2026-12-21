@@ -1,5 +1,6 @@
 
 export function setupThrottle(onThrottleChange) {
+  // Painel da manete
   const panel = document.createElement('div');
 
   panel.style.cssText = `
@@ -19,11 +20,18 @@ export function setupThrottle(onThrottleChange) {
     user-select: none;
   `;
 
+  // Identificação
   const title = document.createElement('div');
   title.textContent = 'THROTTLE';
-  title.style.cssText =
-    'text-align:center;font-size:11px;font-weight:bold;margin-top:10px;';
+  title.style.cssText = `
+    text-align: center;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 10px;
+    letter-spacing: 1px;
+  `;
 
+  // Trilho vertical
   const track = document.createElement('div');
   track.style.cssText = `
     position: absolute;
@@ -34,70 +42,145 @@ export function setupThrottle(onThrottleChange) {
     background: #080a0c;
     border: 1px solid #777;
     border-radius: 8px;
+    pointer-events: none;
   `;
 
+  // Puxador
   const knob = document.createElement('div');
   knob.style.cssText = `
     position: absolute;
     width: 34px;
     height: 34px;
     left: 32px;
-    top: 167px;
+    top: 181px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #777, #222 65%, #080808);
+    background: radial-gradient(
+      circle at 35% 30%,
+      #888,
+      #333 65%,
+      #080808
+    );
     border: 2px solid #999;
     box-shadow: 0 3px 6px #000;
     cursor: grab;
     touch-action: none;
+    z-index: 2;
   `;
 
-  const labels = document.createElement('div');
-  labels.innerHTML = `
-    <div style="position:absolute;top:34px;left:8px;font-size:9px;">FULL</div>
-    <div style="position:absolute;bottom:29px;left:8px;font-size:9px;">IDLE</div>
+  // Indicações de potência
+  const full = document.createElement('div');
+  full.textContent = 'FULL';
+  full.style.cssText = `
+    position: absolute;
+    top: 34px;
+    left: 8px;
+    font-size: 9px;
+    pointer-events: none;
   `;
 
+  const idle = document.createElement('div');
+  idle.textContent = 'IDLE';
+  idle.style.cssText = `
+    position: absolute;
+    bottom: 29px;
+    left: 8px;
+    font-size: 9px;
+    pointer-events: none;
+  `;
+
+  // Indicador numérico
   const readout = document.createElement('div');
-  readout.style.cssText =
-    'position:absolute;bottom:8px;width:100%;text-align:center;font-size:11px;font-weight:bold;';
   readout.textContent = '0%';
+  readout.style.cssText = `
+    position: absolute;
+    bottom: 8px;
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+    font-weight: bold;
+    pointer-events: none;
+  `;
 
-  const minY = 48;
-  const maxY = 215;
+  // Limites do centro do puxador
+  const minY = 65;
+  const maxY = 198;
+
   let dragging = false;
+  let activePointer = null;
+  let power = 0;
 
+  // Atualiza a potência pela posição vertical
   function updatePower(clientY) {
     const rect = panel.getBoundingClientRect();
-    const y = Math.max(minY, Math.min(maxY, clientY - rect.top));
 
-    const power = Math.round(
+    const y = Math.max(
+      minY,
+      Math.min(maxY, clientY - rect.top)
+    );
+
+    power = Math.round(
       100 * (maxY - y) / (maxY - minY)
     );
 
-    knob.style.top = `${y - minY}px`;
+    knob.style.top = `${y - 17}px`;
     readout.textContent = `${power}%`;
 
     onThrottleChange(power);
   }
 
-  knob.addEventListener('pointerdown', (e) => {
+  // Início do movimento
+  knob.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+
     dragging = true;
-    knob.setPointerCapture(e.pointerId);
-    e.stopPropagation();
+    activePointer = event.pointerId;
+
+    knob.setPointerCapture(event.pointerId);
+    knob.style.cursor = 'grabbing';
+
+    updatePower(event.clientY);
   });
 
-  knob.addEventListener('pointermove', (e) => {
-    if (dragging) updatePower(e.clientY);
+  // Movimento da manete
+  knob.addEventListener('pointermove', (event) => {
+    if (!dragging || event.pointerId !== activePointer) {
+      return;
+    }
+
+    updatePower(event.clientY);
   });
 
-  knob.addEventListener('pointerup', () => {
+  // Finalização do movimento
+  function stopDragging(event) {
+    if (event.pointerId !== activePointer) return;
+
     dragging = false;
-  });
+    activePointer = null;
+    knob.style.cursor = 'grab';
+  }
 
-  knob.addEventListener('pointercancel', () => {
-    dragging = false;
-  });
+  knob.addEventListener('pointerup', stopDragging);
+  knob.addEventListener('pointercancel', stopDragging);
+  knob.addEventListener('lostpointercapture', stopDragging);
 
-  panel.append(title, track, knob, labels, readout);
+  // Montagem do painel
+  panel.append(
+    title,
+    track,
+    full,
+    idle,
+    knob,
+    readout
+  );
+
   document.body.appendChild(panel);
+
+  // Inicializa em marcha lenta
+  onThrottleChange(power);
+
+  return {
+    getPower() {
+      return power;
+    }
+  };
 }
