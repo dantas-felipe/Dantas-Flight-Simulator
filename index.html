@@ -82,6 +82,7 @@ import { setupThrottle } from './src/controls/throttle.js';
 import { createEngineSystem } from './src/physics/engine.js';
 import { createPropellerSystem } from './src/physics/propeller.js';
 import { setupIgnition } from './src/controls/ignition.js';
+import { createEngineInstruments } from './src/physics/engine-instruments.js';
   
 try {
   const hud = createHUD();
@@ -206,7 +207,8 @@ let aircraftHeading = 0;
 // Sistemas independentes
 const engine = createEngineSystem();
 const propeller = createPropellerSystem();
-
+const engineInstruments = createEngineInstruments();
+  
 // Sistema de ignição e partida
 setupIgnition(
   (position) => {
@@ -414,6 +416,13 @@ const engineState = engine.update(
   engineState.running,
   engineState.starting
 );
+
+  const instrumentState = engineInstruments.update(
+  deltaTime,
+  engineState
+);
+
+hud.updateEngineInstruments(instrumentState);
 
 // Atualiza a hélice
 const propellerState = propeller.update(
