@@ -392,6 +392,11 @@ const engineState = engine.update(
   aircraftSpeed
 );
 
+  hud.updateEngine(
+  engineState.rpm,
+  engineState.running
+);
+
 // Atualiza a hélice
 const propellerState = propeller.update(
   engineState.power,
