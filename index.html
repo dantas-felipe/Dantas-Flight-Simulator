@@ -210,15 +210,13 @@ let aircraftHeading = 0;
 const engine = createEngineSystem();
 const propeller = createPropellerSystem();
 
-const engineInstruments = createEngineInstruments();
+const engineInstruments = createEngineInstruments(
+  cessna172Config.instruments
+);
 
-const fuelSystem = createFuelSystem({
-  leftCapacityKg: 20,
-  rightCapacityKg: 20,
-  initialLeftKg: 20,
-  initialRightKg: 20,
-  lowFuelWarningKg: 8
-});
+const fuelSystem = createFuelSystem(
+  cessna172Config.fuel
+);
 
 setupFuelSelector((position) => {
   fuelSystem.setSelector(position);
@@ -257,8 +255,9 @@ let lastFrameTime = null;
 
 const physicsPosition = new THREE.Vector3();
 const previousPhysicsPosition = new THREE.Vector3();
+
 aircraftLoader.load(
-  './assets/aircraft/cessna172.glb',
+  cessna172Config.modelPath,
 
   function (gltf) {
     aircraft = gltf.scene;
@@ -294,7 +293,9 @@ previousPhysicsPosition.copy(aircraft.position);
 
 scene.add(aircraft);
 
-    hud.setAircraftStatus('Aeronave: Cessna 172 carregado');
+    hud.setAircraftStatus(
+  'Aeronave: ' + cessna172Config.name + ' carregado'
+);
     console.log('Cessna 172 carregado com sucesso!');
   },
 
