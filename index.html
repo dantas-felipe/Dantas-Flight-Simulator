@@ -83,6 +83,8 @@ import { createEngineSystem } from './src/physics/engine.js';
 import { createPropellerSystem } from './src/physics/propeller.js';
 import { setupIgnition } from './src/controls/ignition.js';
 import { createEngineInstruments } from './src/physics/engine-instruments.js';
+import { createFuelSystem } from './src/physics/fuel-system.js';
+import { setupFuelSelector } from './src/controls/fuel-selector.js';
   
 try {
   const hud = createHUD();
@@ -204,10 +206,22 @@ let aircraft = null;
 let aircraftSpeed = 0;
 let aircraftHeading = 0;
 
-// Sistemas independentes
 const engine = createEngineSystem();
 const propeller = createPropellerSystem();
+
 const engineInstruments = createEngineInstruments();
+
+const fuelSystem = createFuelSystem({
+  leftCapacityKg: 20,
+  rightCapacityKg: 20,
+  initialLeftKg: 20,
+  initialRightKg: 20,
+  lowFuelWarningKg: 8
+});
+
+setupFuelSelector((position) => {
+  fuelSystem.setSelector(position);
+});
   
 // Sistema de ignição e partida
 setupIgnition(
@@ -215,7 +229,9 @@ setupIgnition(
     engine.setIgnition(position);
   },
   () => {
-    const started = engine.start();
+    const started = engine.start(
+  fuelSystem.hasFuel()
+);
 
     if (!started) {
       console.log(
@@ -405,10 +421,10 @@ if (aircraft) {
 
         const deltaTime = PHYSICS_DT;
 
-// Atualiza o motor
 const engineState = engine.update(
   deltaTime,
-  aircraftSpeed
+  aircraftSpeed,
+  fuelSystem.hasFuel()
 );
 
   hud.updateEngine(
@@ -423,6 +439,13 @@ const engineState = engine.update(
 );
 
 hud.updateEngineInstruments(instrumentState);
+
+const fuelState = fuelSystem.consume(
+  deltaTime,
+  instrumentState.fuelFlowKgPerHour
+);
+
+hud.updateFuel(fuelState);
 
 // Atualiza a hélice
 const propellerState = propeller.update(

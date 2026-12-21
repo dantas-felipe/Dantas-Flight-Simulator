@@ -1,62 +1,37 @@
 export function createFuelSystem(config = {}) {
-  const DEFAULT_CONFIG = {
-    leftCapacityKg: 68,
-    rightCapacityKg: 68,
-    initialLeftKg: 68,
-    initialRightKg: 68,
-    lowFuelWarningKg: 20
+  const defaults = {
+    leftCapacityKg: 20,
+    rightCapacityKg: 20,
+    initialLeftKg: 20,
+    initialRightKg: 20,
+    lowFuelWarningKg: 8
   };
 
-  const settings = {
-    ...DEFAULT_CONFIG,
-    ...config
-  };
+  const settings = { ...defaults, ...config };
 
-  function validAmount(value, maximum) {
-    const amount = Number(value);
-
-    if (!Number.isFinite(amount)) {
-      return 0;
-    }
-
-    return Math.max(0, Math.min(maximum, amount));
+  function nonNegative(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0, number) : 0;
   }
 
-  const leftCapacity = Math.max(
-    0,
-    Number(settings.leftCapacityKg) || 0
+  const leftCapacity = nonNegative(settings.leftCapacityKg);
+  const rightCapacity = nonNegative(settings.rightCapacityKg);
+  const lowFuelWarning = nonNegative(settings.lowFuelWarningKg);
+
+  let leftFuel = Math.min(
+    leftCapacity,
+    nonNegative(settings.initialLeftKg)
   );
 
-  const rightCapacity = Math.max(
-    0,
-    Number(settings.rightCapacityKg) || 0
-  );
-
-  const lowFuelWarning = Math.max(
-    0,
-    Number(settings.lowFuelWarningKg) || 0
-  );
-
-  let leftFuel = validAmount(
-    settings.initialLeftKg,
-    leftCapacity
-  );
-
-  let rightFuel = validAmount(
-    settings.initialRightKg,
-    rightCapacity
+  let rightFuel = Math.min(
+    rightCapacity,
+    nonNegative(settings.initialRightKg)
   );
 
   let selector = 'BOTH';
 
   function setSelector(position) {
-    const validPositions = [
-      'LEFT',
-      'RIGHT',
-      'BOTH'
-    ];
-
-    if (!validPositions.includes(position)) {
+    if (!['LEFT', 'RIGHT', 'BOTH'].includes(position)) {
       return false;
     }
 
@@ -65,14 +40,8 @@ export function createFuelSystem(config = {}) {
   }
 
   function getSelectedFuel() {
-    if (selector === 'LEFT') {
-      return leftFuel;
-    }
-
-    if (selector === 'RIGHT') {
-      return rightFuel;
-    }
-
+    if (selector === 'LEFT') return leftFuel;
+    if (selector === 'RIGHT') return rightFuel;
     return leftFuel + rightFuel;
   }
 
@@ -81,68 +50,42 @@ export function createFuelSystem(config = {}) {
   }
 
   function consume(deltaTime, fuelFlowKgPerHour) {
-    const dt = Math.max(
-      0,
-      Number(deltaTime) || 0
-    );
+    const dt = nonNegative(deltaTime);
+    const flow = nonNegative(fuelFlowKgPerHour);
 
-    const flow = Math.max(
-      0,
-      Number(fuelFlowKgPerHour) || 0
-    );
-
-    // Converte kg/h para consumo no intervalo em segundos.
-    const requestedFuel = flow * dt / 3600;
+    const requestedKg = flow * dt / 3600;
 
     if (selector === 'LEFT') {
-      const consumed = Math.min(
-        leftFuel,
-        requestedFuel
-      );
+      leftFuel = Math.max(0, leftFuel - requestedKg);
+    } else if (selector === 'RIGHT') {
+      rightFuel = Math.max(0, rightFuel - requestedKg);
+    } else {
+      const total = leftFuel + rightFuel;
 
-      leftFuel -= consumed;
-    }
+      if (total > 0) {
+        const consumed = Math.min(total, requestedKg);
+        const leftRatio = leftFuel / total;
 
-    else if (selector === 'RIGHT') {
-      const consumed = Math.min(
-        rightFuel,
-        requestedFuel
-      );
-
-      rightFuel -= consumed;
-    }
-
-    else {
-      const totalFuel = leftFuel + rightFuel;
-
-      if (totalFuel > 0) {
-        const consumed = Math.min(
-          totalFuel,
-          requestedFuel
+        leftFuel = Math.max(0, leftFuel - consumed * leftRatio);
+        rightFuel = Math.max(
+          0,
+          rightFuel - consumed * (1 - leftRatio)
         );
-
-        const leftShare = leftFuel / totalFuel;
-
-        leftFuel -= consumed * leftShare;
-        rightFuel -= consumed * (1 - leftShare);
       }
     }
-
-    leftFuel = Math.max(0, leftFuel);
-    rightFuel = Math.max(0, rightFuel);
 
     return getState();
   }
 
-  function refuel(leftAmount = 0, rightAmount = 0) {
-    leftFuel = validAmount(
-      leftFuel + Math.max(0, Number(leftAmount) || 0),
-      leftCapacity
+  function refuel(leftAmountKg = 0, rightAmountKg = 0) {
+    leftFuel = Math.min(
+      leftCapacity,
+      leftFuel + nonNegative(leftAmountKg)
     );
 
-    rightFuel = validAmount(
-      rightFuel + Math.max(0, Number(rightAmount) || 0),
-      rightCapacity
+    rightFuel = Math.min(
+      rightCapacity,
+      rightFuel + nonNegative(rightAmountKg)
     );
 
     return getState();
@@ -150,14 +93,13 @@ export function createFuelSystem(config = {}) {
 
   function getState() {
     const totalFuel = leftFuel + rightFuel;
-    const selectedFuel = getSelectedFuel();
 
     return {
       selector,
       leftFuelKg: leftFuel,
       rightFuelKg: rightFuel,
       totalFuelKg: totalFuel,
-      selectedFuelKg: selectedFuel,
+      selectedFuelKg: getSelectedFuel(),
       leftCapacityKg: leftCapacity,
       rightCapacityKg: rightCapacity,
       lowFuel: totalFuel <= lowFuelWarning,

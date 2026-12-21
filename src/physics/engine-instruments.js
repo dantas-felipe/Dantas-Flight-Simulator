@@ -1,5 +1,10 @@
+export function createEngineInstruments(config = {}) {
+  const IDLE_FUEL_FLOW_KG_H =
+    Number(config.idleFuelFlowKgPerHour) || 1.1;
 
-export function createEngineInstruments() {
+  const MAX_FUEL_FLOW_KG_H =
+    Number(config.maxFuelFlowKgPerHour) || 34;
+
   let oilTemperature = 20;
   let oilPressure = 0;
 
@@ -11,17 +16,17 @@ export function createEngineInstruments() {
     const rpm = Math.max(0, engineState.rpm || 0);
     const power = Math.max(0, engineState.power || 0);
 
-    // Pressão de admissão (modelo simplificado)
     const manifoldPressure = running
       ? 10 + power * 18
       : 29.9;
 
-    // Consumo de combustível
     const fuelFlow = running
-      ? 0.4 + power * 12
-      : starting ? 0.2 : 0;
+      ? IDLE_FUEL_FLOW_KG_H +
+        power * (MAX_FUEL_FLOW_KG_H - IDLE_FUEL_FLOW_KG_H)
+      : starting
+        ? IDLE_FUEL_FLOW_KG_H * 0.5
+        : 0;
 
-    // Pressão do óleo
     const targetOilPressure = running || starting
       ? Math.min(55, rpm / 2400 * 55)
       : 0;
@@ -31,11 +36,9 @@ export function createEngineInstruments() {
     oilPressure +=
       (targetOilPressure - oilPressure) * pressureResponse;
 
-    // Temperatura do óleo
     const targetOilTemperature = running ? 90 : 20;
 
-    const temperatureResponse =
-      1 - Math.exp(-dt / 240);
+    const temperatureResponse = 1 - Math.exp(-dt / 240);
 
     oilTemperature +=
       (targetOilTemperature - oilTemperature) *
@@ -43,7 +46,7 @@ export function createEngineInstruments() {
 
     return {
       manifoldPressure,
-      fuelFlow,
+      fuelFlowKgPerHour: fuelFlow,
       oilPressure,
       oilTemperature
     };

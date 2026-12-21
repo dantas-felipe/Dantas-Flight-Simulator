@@ -1,11 +1,10 @@
-
 export function createEngineSystem() {
   const IDLE_RPM = 700;
   const MAX_RPM = 2700;
   const STARTER_RPM = 350;
   const STARTER_DURATION = 1.8;
-
   const RPM_RESPONSE = 4;
+  const RPM_DECAY = 2.5;
 
   let throttle = 0;
   let running = false;
@@ -22,9 +21,7 @@ export function createEngineSystem() {
   }
 
   function setIgnition(position) {
-    const validPositions = ['OFF', 'LEFT', 'RIGHT', 'BOTH'];
-
-    if (!validPositions.includes(position)) {
+    if (!['OFF', 'LEFT', 'RIGHT', 'BOTH'].includes(position)) {
       return;
     }
 
@@ -37,8 +34,13 @@ export function createEngineSystem() {
     }
   }
 
-  function start() {
-    if (running || starting || ignition !== 'BOTH') {
+  function start(fuelAvailable = true) {
+    if (
+      running ||
+      starting ||
+      ignition !== 'BOTH' ||
+      !fuelAvailable
+    ) {
       return false;
     }
 
@@ -58,20 +60,20 @@ export function createEngineSystem() {
     }
   }
 
-  function update(deltaTime, airspeed = 0) {
+  function update(deltaTime, airspeed = 0, fuelAvailable = true) {
     const dt = Math.max(0, Number(deltaTime) || 0);
     const speed = Math.max(0, Number(airspeed) || 0);
 
-    if (ignition === 'OFF') {
+    if (ignition === 'OFF' || !fuelAvailable) {
       running = false;
       starting = false;
+      starterElapsed = 0;
     }
 
     if (starting) {
       starterElapsed += dt;
 
       const response = 1 - Math.exp(-8 * dt);
-
       rpm += (STARTER_RPM - rpm) * response;
 
       if (starterElapsed >= STARTER_DURATION) {
@@ -82,25 +84,24 @@ export function createEngineSystem() {
     }
 
     if (running) {
-      const propellerLoad = Math.min(
-        speed / 70,
-        1
-      ) * 180;
+      const propellerLoad = Math.min(speed / 70, 1) * 180;
 
       const targetRPM =
         IDLE_RPM +
         (throttle / 100) * (MAX_RPM - IDLE_RPM) -
         propellerLoad;
 
-      const response = 1 - Math.exp(
-        -RPM_RESPONSE * dt
-      );
-
+      const response = 1 - Math.exp(-RPM_RESPONSE * dt);
       rpm += (targetRPM - rpm) * response;
+    } else if (!starting) {
+      rpm *= Math.exp(-RPM_DECAY * dt);
+
+      if (rpm < 1) {
+        rpm = 0;
+      }
     }
 
-    const magnetoFactor =
-      ignition === 'BOTH' ? 1 : 0.9;
+    const magnetoFactor = ignition === 'BOTH' ? 1 : 0.9;
 
     const powerOutput = running
       ? (throttle / 100) *
