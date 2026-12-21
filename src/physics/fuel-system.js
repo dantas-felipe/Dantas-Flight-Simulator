@@ -1,3 +1,4 @@
+
 export function createFuelSystem(config = {}) {
   const defaults = {
     leftCapacityKg: 20,
@@ -42,6 +43,7 @@ export function createFuelSystem(config = {}) {
   function getSelectedFuel() {
     if (selector === 'LEFT') return leftFuel;
     if (selector === 'RIGHT') return rightFuel;
+
     return leftFuel + rightFuel;
   }
 
@@ -57,8 +59,10 @@ export function createFuelSystem(config = {}) {
 
     if (selector === 'LEFT') {
       leftFuel = Math.max(0, leftFuel - requestedKg);
+
     } else if (selector === 'RIGHT') {
       rightFuel = Math.max(0, rightFuel - requestedKg);
+
     } else {
       const total = leftFuel + rightFuel;
 
@@ -66,7 +70,11 @@ export function createFuelSystem(config = {}) {
         const consumed = Math.min(total, requestedKg);
         const leftRatio = leftFuel / total;
 
-        leftFuel = Math.max(0, leftFuel - consumed * leftRatio);
+        leftFuel = Math.max(
+          0,
+          leftFuel - consumed * leftRatio
+        );
+
         rightFuel = Math.max(
           0,
           rightFuel - consumed * (1 - leftRatio)
@@ -93,17 +101,22 @@ export function createFuelSystem(config = {}) {
 
   function getState() {
     const totalFuel = leftFuel + rightFuel;
+    const selectedFuel = getSelectedFuel();
 
     return {
       selector,
       leftFuelKg: leftFuel,
       rightFuelKg: rightFuel,
       totalFuelKg: totalFuel,
-      selectedFuelKg: getSelectedFuel(),
+      selectedFuelKg: selectedFuel,
       leftCapacityKg: leftCapacity,
       rightCapacityKg: rightCapacity,
-      lowFuel: totalFuel <= lowFuelWarning,
-      empty: !hasFuel()
+
+      // O aviso considera o combustível disponível
+      // conforme a posição atual do seletor.
+      lowFuel: selectedFuel <= lowFuelWarning,
+
+      empty: selectedFuel <= 0.001
     };
   }
 
