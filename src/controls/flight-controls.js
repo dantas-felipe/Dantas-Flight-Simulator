@@ -79,6 +79,7 @@ export function setupFlightControls({ onReset, systemPanels }) {
   const sys = el('button', { id: 'sys', type: 'button' });
   const show = () => {
     systemPanels.forEach((p) => { p.style.display = open ? '' : 'none'; });
+    document.body.classList.toggle('systems', open);
     sys.textContent = open ? 'Ocultar sistemas' : 'Sistemas';
   };
   sys.onclick = () => { open = !open; show(); };

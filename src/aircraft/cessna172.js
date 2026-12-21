@@ -7,11 +7,11 @@ export const cessna172Config = Object.freeze({
   modelPath: './assets/aircraft/cessna172.glb',
 
   fuel: Object.freeze({
-    leftCapacityKg: 20,
-    rightCapacityKg: 20,
-    initialLeftKg: 20,
-    initialRightKg: 20,
-    lowFuelWarningKg: 8
+    leftCapacityKg: 72,
+    rightCapacityKg: 72,
+    initialLeftKg: 72,
+    initialRightKg: 72,
+    lowFuelWarningKg: 14
   }),
 
   engine: Object.freeze({

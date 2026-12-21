@@ -1,4 +1,7 @@
+import { createPFD } from './pfd.js';
+
 export function createHUD() {
+  const drawPFD = createPFD();
   const container = document.getElementById('hud');
 
   if (!container) {
@@ -50,6 +53,7 @@ export function createHUD() {
     },
 
     updateFlight(s) {
+      drawPFD(s);
       const deg = (s.heading * 180 / Math.PI % 360 + 360) % 360;
       const warning = s.crashed ? 'BATIDA: toque em Reiniciar'
         : s.stall ? 'ESTOL: baixe o nariz' : '';
