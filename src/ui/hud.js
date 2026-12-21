@@ -13,13 +13,15 @@ export function createHUD() {
 
   aircraftStatus.textContent = 'Aeronave: carregando...';
   speedDisplay.textContent = 'Velocidade: 0.0 unidades/s';
-  rpmDisplay.textContent = 'RPM: 700';
-  engineStatus.textContent = 'Motor: LIGADO';
+  rpmDisplay.textContent = 'RPM: 0';
+  engineStatus.textContent = 'Motor: DESLIGADO';
 
-  container.appendChild(aircraftStatus);
-  container.appendChild(speedDisplay);
-  container.appendChild(rpmDisplay);
-  container.appendChild(engineStatus);
+  container.append(
+    aircraftStatus,
+    speedDisplay,
+    rpmDisplay,
+    engineStatus
+  );
 
   return {
     setAircraftStatus(message) {
@@ -33,14 +35,19 @@ export function createHUD() {
         'Velocidade: ' + value.toFixed(1) + ' unidades/s';
     },
 
-    updateEngine(rpm, running) {
+    updateEngine(rpm, running, starting = false) {
       const rotation = Number(rpm) || 0;
 
       rpmDisplay.textContent =
         'RPM: ' + Math.round(rotation);
 
-      engineStatus.textContent =
-        running ? 'Motor: LIGADO' : 'Motor: DESLIGADO';
+      if (starting) {
+        engineStatus.textContent = 'Motor: DANDO PARTIDA...';
+      } else {
+        engineStatus.textContent = running
+          ? 'Motor: LIGADO'
+          : 'Motor: DESLIGADO';
+      }
     }
   };
 }

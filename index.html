@@ -81,6 +81,7 @@ import { createHUD } from './src/ui/hud.js';
 import { setupThrottle } from './src/controls/throttle.js';
 import { createEngineSystem } from './src/physics/engine.js';
 import { createPropellerSystem } from './src/physics/propeller.js';
+import { setupIgnition } from './src/controls/ignition.js';
   
 try {
   const hud = createHUD();
@@ -205,6 +206,22 @@ let aircraftHeading = 0;
 // Sistemas independentes
 const engine = createEngineSystem();
 const propeller = createPropellerSystem();
+
+// Sistema de ignição e partida
+setupIgnition(
+  (position) => {
+    engine.setIgnition(position);
+  },
+  () => {
+    const started = engine.start();
+
+    if (!started) {
+      console.log(
+        'Partida não autorizada. Selecione BOTH e tente novamente.'
+      );
+    }
+  }
+);
 
 // Integração da manete com o motor
 setupThrottle((power) => {
@@ -394,7 +411,8 @@ const engineState = engine.update(
 
   hud.updateEngine(
   engineState.rpm,
-  engineState.running
+  engineState.running,
+  engineState.starting
 );
 
 // Atualiza a hélice
