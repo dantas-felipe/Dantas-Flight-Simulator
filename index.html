@@ -199,14 +199,18 @@ const aircraftLoader = new GLTFLoader();
 let aircraft = null;
 let aircraftSpeed = 0;
 let aircraftHeading = 0;
-let aircraftAcceleration = 0;
 let throttlePower = 0;
 
+// Integração da manete de potência
 setupThrottle((power) => {
-  throttlePower = power;
+  throttlePower = THREE.MathUtils.clamp(
+    Number(power) || 0,
+    0,
+    100
+  );
 });
 
-  // Sistema de tempo da física
+// Sistema de tempo da física
 const PHYSICS_DT = 1 / 120;
 const MAX_FRAME_DT = 0.1;
 const MAX_PHYSICS_STEPS = 12;
@@ -216,14 +220,6 @@ let lastFrameTime = null;
 
 const physicsPosition = new THREE.Vector3();
 const previousPhysicsPosition = new THREE.Vector3();
-  
-// Controle inicial de aceleração
-function accelerateAircraft(value) {
-  aircraftAcceleration += value;
-  aircraftAcceleration = THREE.MathUtils.clamp(
-    aircraftAcceleration, -8, 8
-  );
-}
 
 aircraftLoader.load(
   './assets/aircraft/cessna172.glb',
@@ -390,20 +386,31 @@ if (aircraft) {
 
         const deltaTime = PHYSICS_DT;
 
-      aircraftAcceleration = throttlePower * 0.08;
+// Potência selecionada na manete: 0 a 100%
+const throttleRatio = throttlePower / 100;
 
-        aircraftSpeed += aircraftAcceleration * deltaTime;
+// Modelo provisório de força do motor
+const engineAcceleration = throttleRatio * 8.0;
 
-        aircraftSpeed = THREE.MathUtils.clamp(
-            aircraftSpeed, 0, 70
-        );
+// Resistência ao rolamento
+const rollingResistance = 0.15;
 
-        // Resistência gradual ao movimento
-        if (aircraftAcceleration === 0 && aircraftSpeed > 0) {
-            aircraftSpeed = Math.max(
-                0, aircraftSpeed - 0.8 * deltaTime
-            );
-        }
+// Resistência aerodinâmica simplificada
+const aerodynamicDrag =
+  0.0015 * aircraftSpeed * aircraftSpeed;
+
+// Aceleração resultante
+const netAcceleration =
+  engineAcceleration -
+  rollingResistance -
+  aerodynamicDrag;
+
+// Atualiza a velocidade sem permitir movimento negativo
+aircraftSpeed = THREE.MathUtils.clamp(
+  aircraftSpeed + netAcceleration * deltaTime,
+  0,
+  70
+);
 
         physicsPosition.x +=
             Math.sin(aircraftHeading) * aircraftSpeed * deltaTime;
