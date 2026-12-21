@@ -56,6 +56,8 @@ body {
   z-index: 5;
   display: none;
 }
+@media (orientation: portrait) { #hud { left: 18px; right: auto; top: 255px; } }
+@media (orientation: landscape) { #hud { left: 390px; right: auto; } }
 </style>
 
 <script type="importmap">
@@ -461,6 +463,7 @@ current.set(s.x, s.y, s.z);
     }
 
     const s = flight.state;
+    const alpha = physicsAccumulator / PHYSICS_DT;
     aircraft.position.lerpVectors(previous, current, alpha);
     aircraft.rotation.set(s.pitch, -s.heading, -s.bank);
     hud.updateFlight(s);
