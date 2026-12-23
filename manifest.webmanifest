@@ -1,0 +1,12 @@
+
+{
+  "name": "Dantas Flight Simulator",
+  "short_name": "DFS",
+  "description": "Simulador de voo 3D",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080e16",
+  "theme_color": "#080e16"
+}
