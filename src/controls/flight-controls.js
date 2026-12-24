@@ -67,18 +67,24 @@ export function setupFlightControls({ onReset, systemPanels }) {
   };
   const toggleBrake = () => { c.brake = !c.brake; refresh(); };
   const cycleFlaps = () => { c.flaps = (c.flaps + 1) % 3; refresh(); };
-  const trimUp = button('Trim nariz ▲');
-  const trimDown = button('Trim nariz ▼');
+  const trimUp = button('Trim +');
+  trimUp.id = 'trim-up';
+  const trimDown = button('Trim −');
+  trimDown.id = 'trim-down';
   const setTrim = (step) => {
     c.trim = Math.max(-1, Math.min(12, c.trim + step));
-    trimUp.textContent = `Trim ▲ ${c.trim}°`;
+    trimUp.textContent = `Trim + ${c.trim}°`;
   };
   trimUp.onclick = () => setTrim(0.5);
   trimDown.onclick = () => setTrim(-0.5);
   setTrim(0);
+  const pfdButton = button('PFD');
+  pfdButton.onclick = () => document.body.classList.toggle('pfd-on');
   brake.onclick = toggleBrake;
   flaps.onclick = cycleFlaps;
-  button('Reiniciar').onclick = () => {
+  const reset = button('Reiniciar');
+  reset.id = 'reset';
+  reset.onclick = () => {
     Object.assign(c, { brake: true, flaps: 0, trim: 4 });
     setTrim(0);
     refresh();
