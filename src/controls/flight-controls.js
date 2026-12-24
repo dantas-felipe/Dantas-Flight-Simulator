@@ -1,6 +1,6 @@
 // Manche, pedais, freio, flaps e reinício (toque e teclado).
 export function setupFlightControls({ onReset, systemPanels }) {
-  const c = { pitch: 0, roll: 0, yaw: 0, brake: true, flaps: 0 };
+  const c = { pitch: 0, roll: 0, yaw: 0, brake: true, flaps: 0, trim: 4 };
   const style = document.createElement('style');
   style.textContent = `
     #stick{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;
@@ -65,10 +65,20 @@ export function setupFlightControls({ onReset, systemPanels }) {
   };
   const toggleBrake = () => { c.brake = !c.brake; refresh(); };
   const cycleFlaps = () => { c.flaps = (c.flaps + 1) % 3; refresh(); };
+  const trimUp = button('Trim nariz ▲');
+  const trimDown = button('Trim nariz ▼');
+  const setTrim = (step) => {
+    c.trim = Math.max(-1, Math.min(12, c.trim + step));
+    trimUp.textContent = `Trim ▲ ${c.trim}°`;
+  };
+  trimUp.onclick = () => setTrim(0.5);
+  trimDown.onclick = () => setTrim(-0.5);
+  setTrim(0);
   brake.onclick = toggleBrake;
   flaps.onclick = cycleFlaps;
   button('Reiniciar').onclick = () => {
-    Object.assign(c, { brake: true, flaps: 0 });
+    Object.assign(c, { brake: true, flaps: 0, trim: 4 });
+    setTrim(0);
     refresh();
     onReset();
   };
@@ -97,6 +107,8 @@ export function setupFlightControls({ onReset, systemPanels }) {
     if (map[e.code]) { c[map[e.code][0]] = map[e.code][1]; e.preventDefault(); }
     if (e.code === 'KeyB' && !e.repeat) toggleBrake();
     if (e.code === 'KeyF' && !e.repeat) cycleFlaps();
+    if (e.code === 'KeyS') setTrim(0.5);
+    if (e.code === 'KeyW') setTrim(-0.5);
   });
   addEventListener('keyup', (e) => { if (map[e.code]) c[map[e.code][0]] = 0; });
 
