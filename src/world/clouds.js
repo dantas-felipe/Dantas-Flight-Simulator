@@ -7,31 +7,104 @@ function createRandom(seed) {
   };
 }
 
-export function generateCloudPuffs(seed = 1729) {
+const CLOUD_TYPES = [
+  {
+    type: 'stratocumulus',
+    gridRadius: 3,
+    spacing: 1500,
+    centerJitter: 360,
+    baseAltitude: 850,
+    altitudeRange: 220,
+    minPuffs: 11,
+    puffCountRange: 5,
+    corePuffCount: 5,
+    coreRadius: 120,
+    spreadMin: 80,
+    spreadRange: 220,
+    verticalRange: 50,
+    scaleX: [105, 130],
+    scaleY: [20, 20],
+    scaleZ: [100, 135],
+    color: 0xe5eaf0,
+    opacity: 0.94,
+    windX: 0.9,
+    windZ: -0.35
+  },
+  {
+    type: 'cumulus',
+    gridRadius: 3,
+    spacing: 1450,
+    centerJitter: 360,
+    baseAltitude: 1700,
+    altitudeRange: 450,
+    minPuffs: 14,
+    puffCountRange: 5,
+    corePuffCount: 4,
+    coreRadius: 110,
+    spreadMin: 65,
+    spreadRange: 210,
+    verticalRange: 100,
+    scaleX: [75, 75],
+    scaleY: [40, 42],
+    scaleZ: [75, 75],
+    color: 0xf6f8fb,
+    opacity: 1,
+    windX: 1.5,
+    windZ: -0.6
+  },
+  {
+    type: 'cirrus',
+    gridRadius: 3,
+    spacing: 1650,
+    centerJitter: 360,
+    baseAltitude: 3800,
+    altitudeRange: 900,
+    minPuffs: 2,
+    puffCountRange: 3,
+    corePuffCount: 2,
+    coreRadius: 140,
+    spreadMin: 80,
+    spreadRange: 280,
+    verticalRange: 80,
+    scaleX: [240, 260],
+    scaleY: [8, 16],
+    scaleZ: [42, 65],
+    color: 0xf6f8ff,
+    opacity: 0.58,
+    windX: 2.8,
+    windZ: -1.1
+  }
+];
+
+function generatePuffs(config, seed) {
   const random = createRandom(seed);
-  const spacing = 1450;
   const puffs = [];
 
-  for (let row = -3; row <= 3; row++) {
-    for (let column = -3; column <= 3; column++) {
-      const centerX = column * spacing + (random() - 0.5) * 360;
-      const centerZ = row * spacing + (random() - 0.5) * 360;
-      const baseHeight = 1700 + random() * 450;
-      const puffCount = 14 + Math.floor(random() * 5);
+  for (let row = -config.gridRadius; row <= config.gridRadius; row++) {
+    for (let column = -config.gridRadius; column <= config.gridRadius; column++) {
+      const centerX =
+        column * config.spacing + (random() - 0.5) * config.centerJitter;
+      const centerZ =
+        row * config.spacing + (random() - 0.5) * config.centerJitter;
+      const baseHeight =
+        config.baseAltitude + random() * config.altitudeRange;
+      const puffCount =
+        config.minPuffs + Math.floor(random() * config.puffCountRange);
 
       for (let i = 0; i < puffCount; i++) {
         const angle = random() * Math.PI * 2;
-        const radius = i < 4
-          ? random() * 110
-          : 65 + random() * 210;
+        const radius = i < config.corePuffCount
+          ? random() * config.coreRadius
+          : config.spreadMin + random() * config.spreadRange;
 
         puffs.push({
           x: centerX + Math.cos(angle) * radius,
-          y: baseHeight + (random() - 0.5) * 100,
+          y: baseHeight + (random() - 0.5) * config.verticalRange,
           z: centerZ + Math.sin(angle) * radius,
-          scaleX: 75 + random() * 75,
-          scaleY: 40 + random() * 42,
-          scaleZ: 75 + random() * 75
+          scaleX: config.scaleX[0] + random() * config.scaleX[1],
+          scaleY: config.scaleY[0] + random() * config.scaleY[1],
+          scaleZ: config.scaleZ[0] + random() * config.scaleZ[1],
+          rotationY: random() * Math.PI
         });
       }
     }
@@ -40,38 +113,66 @@ export function generateCloudPuffs(seed = 1729) {
   return puffs;
 }
 
+export function generateCloudPuffs(seed = 1729) {
+  const cumulus = CLOUD_TYPES.find(({ type }) => type === 'cumulus');
+  return generatePuffs(cumulus, seed);
+}
+
+export function generateCloudLayers(seed = 1729) {
+  return CLOUD_TYPES.map((config, index) => ({
+    type: config.type,
+    color: config.color,
+    opacity: config.opacity,
+    windX: config.windX,
+    windZ: config.windZ,
+    puffs: generatePuffs(config, seed + index * 1009)
+  }));
+}
+
 export function createCloudLayer(scene, THREE) {
-  const puffs = generateCloudPuffs();
+  const layers = generateCloudLayers();
   const geometry = new THREE.SphereGeometry(1, 10, 7);
-  const material = new THREE.MeshStandardMaterial({
-    color: 0xf6f8fb,
-    roughness: 1
-  });
-  const clouds = new THREE.InstancedMesh(
-    geometry,
-    material,
-    puffs.length
-  );
-  const matrix = new THREE.Matrix4();
-  const position = new THREE.Vector3();
-  const scale = new THREE.Vector3();
-  const rotation = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const meshes = layers.map((layer) => {
+    const material = new THREE.MeshStandardMaterial({
+      color: layer.color,
+      roughness: 1,
+      transparent: layer.opacity < 1,
+      opacity: layer.opacity,
+      depthWrite: layer.opacity === 1,
+      side: THREE.DoubleSide
+    });
+    const clouds = new THREE.InstancedMesh(
+      geometry,
+      material,
+      layer.puffs.length
+    );
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const rotation = new THREE.Quaternion();
 
-  puffs.forEach((puff, index) => {
-    position.set(puff.x, puff.y, puff.z);
-    scale.set(puff.scaleX, puff.scaleY, puff.scaleZ);
-    matrix.compose(position, rotation, scale);
-    clouds.setMatrixAt(index, matrix);
-  });
+    layer.puffs.forEach((puff, index) => {
+      position.set(puff.x, puff.y, puff.z);
+      scale.set(puff.scaleX, puff.scaleY, puff.scaleZ);
+      rotation.setFromAxisAngle(up, puff.rotationY);
+      matrix.compose(position, rotation, scale);
+      clouds.setMatrixAt(index, matrix);
+    });
 
-  clouds.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-  scene.add(clouds);
+    clouds.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    scene.add(clouds);
+    return { mesh: clouds, windX: layer.windX, windZ: layer.windZ };
+  });
 
   return {
     update(deltaTime) {
       const dt = Math.max(0, Math.min(0.1, Number(deltaTime) || 0));
-      clouds.position.x += 1.5 * dt;
-      clouds.position.z -= 0.6 * dt;
+
+      for (const layer of meshes) {
+        layer.mesh.position.x += layer.windX * dt;
+        layer.mesh.position.z += layer.windZ * dt;
+      }
     }
   };
 }
