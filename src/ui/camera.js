@@ -1,8 +1,6 @@
 export function createCameraController({ THREE, camera, scene }) {
   let aircraft = null, model = null, mode = 'external';
   const externalNear = camera.near, externalZoom = camera.zoom;
-
-  // No GLB carregado, X positivo é o lado do assento do piloto.
   const pilotEyeBase = new THREE.Vector3(0.25, 1.90, 0.05);
   let eyeHeightOffset = 0;
   let lookYaw = 0, lookPitch = 0, activePointer = null;
@@ -29,10 +27,17 @@ export function createCameraController({ THREE, camera, scene }) {
     #dfs-camera-height-up:active,#dfs-camera-height-down:active {
       background:rgba(90,100,112,.78);
     }
-    #dfs-camera-height-panel{display:none;width:66px;flex-direction:column;margin:0;padding:0}
+    #dfs-camera-height-panel {
+      display:none;width:66px;flex-direction:row;gap:0;margin:0;padding:0;
+    }
     #dfs-camera-height-panel.open{display:flex}
     #dfs-camera-height-panel[hidden]{display:none!important}
-    #dfs-camera-height-down{border-radius:0 0 10px 10px}
+    #dfs-camera-height-up,#dfs-camera-height-down {
+      width:33px;min-width:33px;height:34px;min-height:34px;
+      font-size:17px;font-weight:600;
+    }
+    #dfs-camera-height-up{border-radius:0 0 0 8px}
+    #dfs-camera-height-down{border-radius:0 0 8px 0}
   `;
   document.head.appendChild(style);
 
@@ -41,12 +46,12 @@ export function createCameraController({ THREE, camera, scene }) {
     b.id=id;b.type='button';b.textContent=label;b.setAttribute('aria-label',aria);
     return b;
   }
-  const button=makeButton('dfs-camera-toggle','Câmera ext.','Alternar câmera externa e cockpit');
+  const button=makeButton('dfs-camera-toggle','Cockpit','Alternar câmera externa e cockpit');
   const heightToggle=makeButton('dfs-camera-height-toggle','Altura ▾','Abrir ajuste de altura');
   const heightPanel=document.createElement('div');
   heightPanel.id='dfs-camera-height-panel';heightPanel.hidden=true;
-  const heightUp=makeButton('dfs-camera-height-up','Altura +','Elevar câmera');
-  const heightDown=makeButton('dfs-camera-height-down','Altura −','Abaixar câmera');
+  const heightUp=makeButton('dfs-camera-height-up','+','Elevar câmera em 2,5 centímetros');
+  const heightDown=makeButton('dfs-camera-height-down','−','Abaixar câmera em 2,5 centímetros');
   heightPanel.append(heightUp,heightDown);
 
   function interactive(target) {
@@ -122,7 +127,7 @@ export function createCameraController({ THREE, camera, scene }) {
     if(camera.parent)camera.parent.remove(camera);
     scene.add(camera);camera.near=externalNear;camera.zoom=externalZoom;
     camera.updateProjectionMatrix();camera.rotation.set(0,0,0);
-    mode='external';button.textContent='Câmera ext.';
+    mode='external';button.textContent='Cockpit';
     heightToggle.hidden=true;heightPanel.hidden=true;heightPanel.classList.remove('open');
   }
   function enterCockpit(){
@@ -131,7 +136,7 @@ export function createCameraController({ THREE, camera, scene }) {
     aircraft.add(camera);camera.position.copy(eyePosition());
     camera.near=0.025;camera.zoom=1;camera.updateProjectionMatrix();
     lookYaw=0;lookPitch=0;camera.rotation.set(0,0,0);
-    mode='cockpit';button.textContent='Cockpit';heightToggle.hidden=false;
+    mode='cockpit';button.textContent='Externa';heightToggle.hidden=false;
     showHeightPanel(false);return true;
   }
   button.addEventListener('click',()=>{
