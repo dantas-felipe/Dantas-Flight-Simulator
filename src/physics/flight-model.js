@@ -27,6 +27,8 @@ export function createFlightModel(start, propellerConfig = {}) {
   // c: { pitch, roll, yaw (-1 a 1), brake (bool), flaps (0 a 2) }
   function update(dt, enginePower, c) {
     if (s.crashed) return s;
+    // Torque e esteira da hélice: puxam à esquerda, mais forte em baixa velocidade
+    const torque = clamp(enginePower, 0, 1) * clamp(1.3 - s.speed / 60, 0.3, 1);
 
     const flapIndex = clamp(
       Math.round(Number(c.flaps) || 0),
@@ -57,7 +59,7 @@ export function createFlightModel(start, propellerConfig = {}) {
       s.pitch += (trimAlpha - alpha) * authority * dt;
     }
     if (c.roll !== 0) s.bank += c.roll * 35 * D2R * authority * dt;
-    else s.bank -= s.bank * Math.min(1, 0.8 * dt); // asas voltam ao nível
+    else s.bank -= s.bank * Math.min(1, 0.3 * dt); // estabilidade lateral suave
     s.bank = clamp(s.bank, -60 * D2R, 60 * D2R);
     if (s.stall) s.pitch -= 10 * D2R * dt; // nariz cai no estol
     s.pitch = clamp(s.pitch, -30 * D2R, 30 * D2R);
@@ -73,6 +75,8 @@ export function createFlightModel(start, propellerConfig = {}) {
       s.gamma = 0;
       s.heading += c.yaw * Math.min(s.speed, 8) / 8 *
         clamp(20 / Math.max(s.speed, 20), 0.3, 1) * 0.5 * dt;
+      s.heading -= torque * Math.min(s.speed, 15) / 15 * 0.006 * dt;
+      s.slip = 0;
       if (normal === 0) s.onGround = false;
     } else {
       const v = Math.max(s.speed, 8);
@@ -83,7 +87,11 @@ export function createFlightModel(start, propellerConfig = {}) {
         (MASS * v) * dt;
       s.gamma = clamp(s.gamma, -60 * D2R, 45 * D2R);
       s.heading += (up * Math.sin(s.bank) / (MASS * v * Math.cos(s.gamma)) +
-        c.yaw * 0.08) * dt;
+        (s.slip ?? 0) * 0.6) * dt;
+      // O leme gera derrapagem gradual, que também inclina o avião
+      s.slip = (s.slip ?? 0) + (c.yaw * 0.14 - torque * 0.008 - (s.slip ?? 0)) *
+        Math.min(1, 2 * dt);
+      s.bank = clamp(s.bank + s.slip * 0.6 * dt, -60 * D2R, 60 * D2R);
     }
 
     const horizontal = s.speed * Math.cos(s.gamma) * dt;
