@@ -196,6 +196,40 @@ export function createPFD() {
     g.fill();
   }
 
+  function drawHeadingTape(heading) {
+    const centerX = W / 2;
+    const first = Math.ceil((heading - 60) / 10) * 10;
+
+    panel(82, 130, 196, 30);
+
+    for (let degrees = first; degrees <= heading + 60; degrees += 10) {
+      const offset = degrees - heading;
+      const x = centerX + offset * 1.5;
+      const normalized = (degrees % 360 + 360) % 360;
+      const majorTick = Math.round(normalized) % 30 === 0;
+
+      line(x, 134, x, 134 + (majorTick ? 7 : 4), '#aebbc8', 1);
+
+      if (majorTick) {
+        text(
+          String(Math.round(normalized)).padStart(3, '0'),
+          x,
+          150,
+          8,
+          '#dce5ed'
+        );
+      }
+    }
+
+    panel(153, 132, 54, 24);
+    text(
+      String(Math.round(heading) % 360).padStart(3, '0') + '°',
+      centerX,
+      144,
+      12
+    );
+  }
+
   return function draw(s) {
     g.clearRect(0, 0, W, H);
 
@@ -205,27 +239,26 @@ export function createPFD() {
     tape(0, s.speed * 1.944, 10, 2.4, 'KTS');
     tape(W - 64, s.y * 3.281, 100, 0.24, 'FT');
 
-    // Proa
     const heading = Math.round(
       (s.heading * 180 / Math.PI % 360 + 360) % 360
     ) % 360;
+    drawHeadingTape(heading);
 
-    panel(148, 5, 64, 23);
+    panel(100, H - 26, 82, 20);
+
     text(
-      String(heading).padStart(3, '0') + '°',
-      W / 2,
-      16,
-      13
+      'V/S ' + Math.round(s.verticalSpeed * 196.85 / 10) * 10 + ' FPM',
+      141,
+      H - 16,
+      9
     );
 
-    // Razão de subida/descida
-    panel(137, H - 28, 86, 21);
-
+    panel(188, H - 26, 74, 20);
     text(
-      Math.round(s.verticalSpeed * 196.85 / 10) * 10 + ' FPM',
-      W / 2,
-      H - 17,
-      10
+      'FLAP ' + (Number(s.flaps) || 0),
+      225,
+      H - 16,
+      9
     );
 
     // Alertas
