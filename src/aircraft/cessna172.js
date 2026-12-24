@@ -30,7 +30,7 @@ export const cessna172Config = Object.freeze({
     rpmResponse: 4,
     rpmDecay: 2.5,
 
-    maxPropellerLoad: 180,
+    maxPropellerLoad: 350,
     propellerLoadSpeed: 70,
     singleMagnetoFactor: 0.9
   }),
