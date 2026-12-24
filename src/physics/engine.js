@@ -8,7 +8,7 @@ export function createEngineSystem(config = {}) {
   const RPM_RESPONSE = config.rpmResponse ?? 4;
   const RPM_DECAY = config.rpmDecay ?? 2.5;
 
-  const MAX_PROPELLER_LOAD = config.maxPropellerLoad ?? 180;
+  const MAX_PROPELLER_LOAD = config.maxPropellerLoad ?? 350;
   const PROPELLER_LOAD_SPEED = config.propellerLoadSpeed ?? 70;
   const SINGLE_MAGNETO_FACTOR = config.singleMagnetoFactor ?? 0.9;
 
@@ -76,6 +76,8 @@ export function createEngineSystem(config = {}) {
       starterElapsed = 0;
     }
 
+    let propellerLoad = 0;
+
     if (starting) {
       starterElapsed += dt;
 
@@ -90,10 +92,10 @@ export function createEngineSystem(config = {}) {
     }
 
     if (running) {
-      const propellerLoad = Math.min(
-        speed / PROPELLER_LOAD_SPEED,
-        1
-      ) * MAX_PROPELLER_LOAD;
+      // Hélice de passo fixo: a carga é máxima parado e alivia com a velocidade.
+      propellerLoad = (throttle / 100) *
+        (1 - Math.min(speed / PROPELLER_LOAD_SPEED, 1)) *
+        MAX_PROPELLER_LOAD;
 
       const targetRPM =
         IDLE_RPM +
@@ -115,7 +117,7 @@ export function createEngineSystem(config = {}) {
 
     const powerOutput = running
       ? (throttle / 100) *
-        (rpm / MAX_RPM) *
+        Math.min(1, (rpm + propellerLoad) / MAX_RPM) *
         magnetoFactor
       : 0;
 
