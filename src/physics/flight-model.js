@@ -20,7 +20,7 @@ export function createFlightModel(start, propellerConfig = {}) {
     Object.assign(s, {
       x: start.x, y: 0, z: start.z, speed: 0, gamma: 0, heading: 0,
       pitch: 0, bank: 0, onGround: true, stall: false, crashed: false,
-      verticalSpeed: 0
+      verticalSpeed: 0, flaps: 0
     });
   }
 
@@ -28,7 +28,13 @@ export function createFlightModel(start, propellerConfig = {}) {
   function update(dt, enginePower, c) {
     if (s.crashed) return s;
 
-    const flap = FLAPS[c.flaps];
+    const flapIndex = clamp(
+      Math.round(Number(c.flaps) || 0),
+      0,
+      FLAPS.length - 1
+    );
+    const flap = FLAPS[flapIndex];
+    s.flaps = flapIndex;
     const authority = clamp((s.speed / 30) ** 2, 0, 1);
     const alpha = s.pitch - s.gamma;
     s.stall = !s.onGround && alpha > STALL;
