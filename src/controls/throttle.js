@@ -3,6 +3,7 @@ export function setupThrottle(onThrottleChange) {
   // Painel da manete
   const panel = document.createElement('div');
 
+  panel.id = 'throttle';
   panel.style.cssText = `
     position: fixed;
     right: max(18px, env(safe-area-inset-right));
@@ -115,7 +116,7 @@ export function setupThrottle(onThrottleChange) {
 
     const y = Math.max(
       minY,
-      Math.min(maxY, clientY - rect.top)
+      Math.min(maxY, (clientY - rect.top) * panel.offsetHeight / rect.height)
     );
 
     power = Math.round(

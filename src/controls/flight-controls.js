@@ -51,13 +51,15 @@ export function setupFlightControls({ onReset, systemPanels }) {
   const keys = el('div', { id: 'keys' });
   const button = (label) => el('button', { type: 'button', textContent: label }, keys);
 
-  for (const [label, dir] of [['◀ Pedal', -1], ['Pedal ▶', 1]]) {
-    const b = button(label);
-    b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); c.yaw = dir; };
-    b.onpointerup = b.onpointercancel = () => { c.yaw = 0; };
-  }
+  // Leme: controle deslizante que volta ao centro ao soltar
+  const rudder = el('input', { id: 'rudder', type: 'range', min: -1, max: 1, step: 0.05, value: 0 });
+  rudder.setAttribute('aria-label', 'Leme');
+  rudder.oninput = () => { c.yaw = Number(rudder.value); };
+  const center = () => { rudder.value = 0; c.yaw = 0; };
+  for (const type of ['pointerup', 'pointercancel', 'change']) rudder.addEventListener(type, center);
 
   const brake = button('Freio');
+  brake.id = 'brake';
   const flaps = button('Flaps 0');
   const refresh = () => {
     brake.classList.toggle('on', c.brake);
@@ -88,12 +90,12 @@ export function setupFlightControls({ onReset, systemPanels }) {
   for (const panel of systemPanels.slice(0, 2)) {
     Object.assign(panel.style, { top: '64px', bottom: 'auto' });
   }
-  let open = true;
+  let open = false;
   const sys = el('button', { id: 'sys', type: 'button' });
   const show = () => {
     systemPanels.forEach((p) => { p.style.display = open ? '' : 'none'; });
     document.body.classList.toggle('systems', open);
-    sys.textContent = open ? 'Ocultar sistemas' : 'Sistemas';
+    sys.textContent = open ? 'Fechar' : 'Sistemas';
   };
   sys.onclick = () => { open = !open; show(); };
   show();
