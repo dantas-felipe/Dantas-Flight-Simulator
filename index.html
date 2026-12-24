@@ -105,6 +105,7 @@ import { cessna172Config } from './src/aircraft/cessna172.js';
 import { setupOrientation } from './src/ui/orientation.js';
 import { addAirport } from './src/world/airport.js';
 import { createTerrain } from './src/world/terrain.js';
+import { createCloudLayer } from './src/world/clouds.js';
   
 try {
   setupOrientation();
@@ -148,6 +149,7 @@ try {
 
   scene.add(createTerrain(THREE));
   addAirport(scene, THREE);
+  const cloudLayer = createCloudLayer(scene, THREE);
 
   // Montanhas simples no horizonte
   const mountainMaterial = new THREE.MeshStandardMaterial({
@@ -382,6 +384,7 @@ aircraftLoader.load(
         frameTime, 0, MAX_FRAME_DT
     );
 
+    cloudLayer.update(frameTime);
     physicsAccumulator += frameTime;
 
     // Física com passo fixo de 120 Hz
