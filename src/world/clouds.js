@@ -27,6 +27,7 @@ const CLOUD_TYPES = [
     scaleZ: [100, 135],
     color: 0xe5eaf0,
     opacity: 0.94,
+    castsShadow: true,
     windX: 0.9,
     windZ: -0.35
   },
@@ -49,6 +50,7 @@ const CLOUD_TYPES = [
     scaleZ: [75, 75],
     color: 0xf6f8fb,
     opacity: 1,
+    castsShadow: true,
     windX: 1.5,
     windZ: -0.6
   },
@@ -71,6 +73,7 @@ const CLOUD_TYPES = [
     scaleZ: [42, 65],
     color: 0xf6f8ff,
     opacity: 0.58,
+    castsShadow: false,
     windX: 2.8,
     windZ: -1.1
   }
@@ -123,6 +126,7 @@ export function generateCloudLayers(seed = 1729) {
     type: config.type,
     color: config.color,
     opacity: config.opacity,
+    castsShadow: config.castsShadow,
     windX: config.windX,
     windZ: config.windZ,
     puffs: generatePuffs(config, seed + index * 1009)
@@ -147,6 +151,7 @@ export function createCloudLayer(scene, THREE) {
       material,
       layer.puffs.length
     );
+    clouds.castShadow = layer.castsShadow;
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
     const scale = new THREE.Vector3();

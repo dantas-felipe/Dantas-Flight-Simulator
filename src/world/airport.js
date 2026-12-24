@@ -31,6 +31,7 @@ export function addAirport(scene, THREE) {
     asphalt
   );
   runway.position.set(0, 0, runwayCenterZ);
+  runway.receiveShadow = true;
   scene.add(runway);
 
   const apron = new THREE.Mesh(
@@ -38,6 +39,7 @@ export function addAirport(scene, THREE) {
     asphalt
   );
   apron.position.set(96, 0.075, runwayCenterZ);
+  apron.receiveShadow = true;
   scene.add(apron);
 
   const taxiway = new THREE.Mesh(
@@ -45,6 +47,7 @@ export function addAirport(scene, THREE) {
     asphalt
   );
   taxiway.position.set(34, 0.075, runwayCenterZ);
+  taxiway.receiveShadow = true;
   scene.add(taxiway);
 
   const runwayEdgeGeometry = new THREE.BoxGeometry(0.35, 0.08, 640);
