@@ -251,49 +251,57 @@ export function createHUD() {
       }
     }
 
-    /* Tema DFS: barra embaixo, controles nas laterais */
+    /* Tema DFS: cinza translúcido, só o essencial na tela */
+    body:not(.systems) #dfs-engine-panel, body:not(.systems) #dfs-fuel-panel,
+    body:not(.pfd-on) #pfd, body.systems #pfd, body #dfs-aircraft-status { display: none !important; }
+    body #dfs-engine-panel { left: 100px; top: 8px; background: rgba(58,64,72,.52); }
+    body #dfs-fuel-panel { right: 90px; top: 8px; background: rgba(58,64,72,.52); }
+    body #pfd { top: 8px; bottom: auto; width: min(260px, 32vw); box-shadow: none; }
     body #dfs-flight-strip {
-      left: 10px; right: 10px; bottom: 8px; min-height: 44px; padding: 2px 8px;
-      background: rgba(10,30,48,.62); border: 0; border-top: 2px solid #4fd1e8;
-      border-radius: 6px; box-shadow: none; z-index: 30;
+      left: 56px; right: 10px; bottom: 6px; min-height: 36px; padding: 0 8px; z-index: 30;
+      background: rgba(58,64,72,.52); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; box-shadow: none;
       font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums;
     }
-    body .dfs-strip-label { display: inline; margin-right: 5px; color: #8fe3f2; font-size: 9px; }
-    body .dfs-strip-value { display: inline; font-size: clamp(13px, 2.2vw, 19px); font-weight: 600; }
-    body #dfs-aircraft-status { display: none; }
-    body #dfs-warning { top: 150px; z-index: 40; }
-    body #dfs-engine-panel { left: 100px; top: 8px; background: rgba(10,30,48,.7); }
-    body #dfs-fuel-panel { right: 90px; top: 8px; background: rgba(10,30,48,.7); }
-    body #pfd { top: 8px; bottom: auto; width: min(260px, 32vw); opacity: .85; box-shadow: none; }
+    body .dfs-strip-item + .dfs-strip-item { border: 0; }
+    body .dfs-strip-label { display: inline; margin-right: 5px; color: rgba(255,255,255,.5); font-size: 9px; }
+    body .dfs-strip-value { display: inline; font-size: 14px; font-weight: 700; }
+    body #dfs-warning { top: 60px; z-index: 40; }
     body #throttle {
-      left: max(10px, env(safe-area-inset-left)) !important; right: auto !important;
-      bottom: 62px !important; transform: scale(.8); transform-origin: bottom left;
-      background: rgba(10,30,48,.55) !important; border: 1px solid rgba(143,227,242,.3) !important;
-      box-shadow: none !important;
-    }
-    body #rudder {
-      position: fixed; left: 108px; bottom: 66px; width: min(200px, 26vw); height: 40px;
-      margin: 0; accent-color: #4fd1e8; touch-action: none; z-index: 900;
-    }
-    body #stick {
-      left: auto; right: 90px; bottom: 66px; width: 130px; height: 130px;
-      background: rgba(10,30,48,.25); border: 1px solid rgba(255,255,255,.4);
-    }
-    body #stick i { left: 42px; top: 42px; background: rgba(255,255,255,.88); }
-    body #keys {
-      left: auto; bottom: auto; top: 52px; right: max(8px, env(safe-area-inset-right));
-      grid-template-columns: 74px; gap: 4px;
+      left: 10px !important; right: auto !important; bottom: 48px !important;
+      transform: scale(.75); transform-origin: bottom left; box-shadow: none !important;
+      background: rgba(58,64,72,.52) !important; border: 1px solid rgba(255,255,255,.14) !important;
     }
     body #keys button, body #sys {
-      min-width: 74px; width: 74px; min-height: 40px; padding: 0 2px;
-      background: rgba(10,30,48,.6); border: 1px solid rgba(143,227,242,.25); border-radius: 6px;
+      width: 66px; min-width: 66px; min-height: 40px; padding: 0 2px; margin: 0;
+      font: 700 11px system-ui, sans-serif; text-transform: uppercase;
+      background: rgba(58,64,72,.52); border: 1px solid rgba(255,255,255,.14); border-radius: 0;
     }
-    body #sys { top: 8px; right: max(8px, env(safe-area-inset-right)); min-height: 38px; }
+    body #sys { top: 8px; right: 10px; border-radius: 10px 10px 0 0; }
+    body #keys { left: auto; bottom: auto; top: 48px; right: 10px; grid-template-columns: 66px; gap: 0; }
+    body #keys #reset { border-radius: 0 0 10px 10px; }
+    body #keys #trim-up, body #keys #trim-down { position: fixed; left: 10px; }
+    body #keys #trim-up { top: 24px; border-radius: 10px 10px 0 0; }
+    body #keys #trim-down { top: 64px; border-radius: 0 0 10px 10px; }
     body #keys #brake {
-      position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: 72px;
-      width: 66px; min-width: 66px; height: 66px; border-radius: 50%; border: 2px solid #ff8b7a;
+      position: fixed; right: 10px; bottom: 58px; width: 58px; min-width: 58px; height: 58px;
+      border-radius: 50%; border: 2px solid #ff9a8a; font-size: 9px;
     }
-    body #keys #brake.on { background: rgba(190,45,45,.85); }
+    body #keys #brake::before { content: 'P'; display: block; font-size: 20px; }
+    body #keys #brake.on { background: rgba(170,50,45,.75); }
+    body #stick {
+      left: auto; right: 82px; bottom: 54px; width: 130px; height: 130px;
+      background: transparent; border: 1px solid rgba(255,255,255,.28);
+    }
+    body #stick i { left: 41px; top: 41px; width: 46px; height: 46px; background: rgba(255,255,255,.8); }
+    body #rudder {
+      -webkit-appearance: none; appearance: none; position: fixed; left: 80px; bottom: 50px;
+      width: min(150px, 22vw); height: 30px; margin: 0; padding: 0 6px; z-index: 900; touch-action: none;
+      background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)) center / 85% 2px no-repeat, rgba(58,64,72,.52);
+      border: 1px solid rgba(255,255,255,.14); border-radius: 16px;
+    }
+    body #rudder::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 30px; height: 22px; border-radius: 11px; background: #eee;
+    }
   `;
 
   document.head.appendChild(style);
