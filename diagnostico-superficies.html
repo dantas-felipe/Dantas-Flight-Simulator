@@ -86,10 +86,10 @@
     controls.maxDistance = 45;
 
     const definitions = [
-      { key: 'ailerons', title: 'Ailerons (hipótese)', detail: 'Meshes .014 e .015 — candidatos nas extremidades das asas', color: 0xff3b30, suffixes: ['.014_Body_MAT_0', '.015_Body_MAT_0'] },
-      { key: 'flaps', title: 'Flaps (hipótese)', detail: 'Meshes .016 e .017 — candidatos na parte interna das asas', color: 0x00c8ff, suffixes: ['.016_Body_MAT_0', '.017_Body_MAT_0'] },
-      { key: 'elevator', title: 'Profundor (hipótese)', detail: 'Meshes .010 a .013 — candidatos na cauda horizontal', color: 0xffd400, suffixes: ['.010_Body_MAT_0', '.011_Body_MAT_0', '.012_Body_MAT_0', '.013_Body_MAT_0'] },
-      { key: 'rudder', title: 'Leme (hipótese)', detail: 'Mesh .008 — candidato na cauda vertical', color: 0x32d36b, suffixes: ['.008_Body_MAT_0'] }
+      { key: 'ailerons', title: 'Ailerons (hipótese)', detail: 'Nós .014 e .015 — candidatos nas extremidades das asas', color: 0xff3b30, ids: ['014', '015'] },
+      { key: 'flaps', title: 'Flaps (hipótese)', detail: 'Nós .016 e .017 — candidatos na parte interna das asas', color: 0x00c8ff, ids: ['016', '017'] },
+      { key: 'elevator', title: 'Profundor (hipótese)', detail: 'Nós .010 a .013 — candidatos na cauda horizontal', color: 0xffd400, ids: ['010', '011', '012', '013'] },
+      { key: 'rudder', title: 'Leme (hipótese)', detail: 'Nó .008 — candidato na cauda vertical', color: 0x32d36b, ids: ['008'] }
     ];
 
     const meshesByGroup = new Map(definitions.map(d => [d.key, []]));
@@ -121,9 +121,10 @@
       });
     }
 
-    function findGroup(name) {
+    function candidateGroup(name) {
+      if (!name) return null;
       for (const def of definitions) {
-        if (def.suffixes.some(s => name.includes(s))) return def.key;
+        if (def.ids.some(id => new RegExp('(?:^|[^0-9])' + id + '(?:[^0-9]|$)').test(name))) return def.key;
       }
       return null;
     }
@@ -134,9 +135,23 @@
       aircraft.rotation.y = Math.PI;
       aircraft.updateMatrixWorld(true);
 
+      // Primeiro identifica os nós pelo nome; depois destaca os meshes dentro deles.
+      const matchedNodes = [];
+      aircraft.traverse(obj => {
+        const key = candidateGroup(obj.name);
+        if (key) matchedNodes.push({ node: obj, key, name: obj.name });
+      });
+
+      const assignments = new Map();
+      for (const match of matchedNodes) {
+        match.node.traverse(child => {
+          if (child.isMesh) assignments.set(child, match.key);
+        });
+      }
+
       aircraft.traverse(obj => {
         if (!obj.isMesh) return;
-        const groupKey = findGroup(obj.name);
+        const groupKey = assignments.get(obj) || candidateGroup(obj.name);
         const sourceMaterials = Array.isArray(obj.material) ? obj.material : [obj.material];
         const baseMaterials = sourceMaterials.map(mat => {
           const clone = mat.clone();
@@ -172,7 +187,9 @@
       controls.update();
 
       const counts = definitions.map(d => `${d.key}: ${meshesByGroup.get(d.key).length}`).join(' | ');
-      status.textContent = `Modelo carregado. ${counts}`;
+      const found = matchedNodes.map(m => m.name).join(', ');
+      status.textContent = `Modelo carregado. ${counts}. Nós encontrados: ${matchedNodes.length}.`; 
+      if (matchedNodes.length === 0) console.warn('Nenhum nó candidato localizado. Objetos disponíveis:', aircraft.children.map(o => o.name));
       definitions.forEach(d => {
         const count = meshesByGroup.get(d.key).length;
         const input = document.getElementById('show-' + d.key);
