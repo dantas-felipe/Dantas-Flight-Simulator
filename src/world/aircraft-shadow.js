@@ -42,9 +42,9 @@ export function createAircraftShadow(THREE) {
 
   return {
     mesh,
-    update(position, heading) {
+    update(position, heading, ground) {
       const p = shadowPlacement(position.x, position.y, position.z);
-      mesh.position.set(p.x, 0.36, p.z); // acima da pista e da pintura
+      mesh.position.set(p.x, ground + 0.11, p.z); // acima do piso e da pintura
       mesh.rotation.y = -heading;
       mesh.material.opacity = p.opacity;
       mesh.visible = p.opacity > 0;

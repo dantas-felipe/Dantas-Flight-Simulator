@@ -17,8 +17,9 @@ function addInstances(scene, THREE, geometry, material, positions) {
   scene.add(mesh);
 }
 
+export const runwayCenterZ = -250;
+
 export function addAirport(scene, THREE) {
-  const runwayCenterZ = -250;
   const runwayStartZ = 75;
   const runwayEndZ = -575;
   const asphalt = new THREE.MeshStandardMaterial({
