@@ -1,3 +1,4 @@
+import { addScenery } from './scenery.js';
 import { asphaltTexture, concreteTexture } from './textures.js';
 function addInstances(scene, THREE, geometry, material, positions) {
   const mesh = new THREE.InstancedMesh(
@@ -155,4 +156,6 @@ export function addAirport(scene, THREE) {
     lightMaterial,
     lightPositions
   );
+
+  addScenery(scene, THREE);
 }
