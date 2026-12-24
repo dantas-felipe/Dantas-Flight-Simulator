@@ -1,13 +1,20 @@
 // Modelo de voo simplificado do C172 (massa pontual + atitude). Unidades SI.
+import { createPropellerSystem } from './propeller.js';
+
 const G = 9.81, RHO = 1.225, D2R = Math.PI / 180;
-const MASS = 1050, AREA = 16.2, POWER_W = 107000, MAX_THRUST = 2700;
+const MASS = 1050, AREA = 16.2, POWER_W = 107000;
 const CL0 = 0.3, CL_ALPHA = 5.0, CD0 = 0.032, K = 0.054;
 const STALL = 16 * D2R;
 const FLAPS = [ { cl: 0, cd: 0 }, { cl: 0.3, cd: 0.015 }, { cl: 0.6, cd: 0.05 } ];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createFlightModel(start) {
+export function createFlightModel(start, propellerConfig = {}) {
   const s = {};
+  const propeller = createPropellerSystem({
+    ...propellerConfig,
+    enginePowerW: POWER_W,
+    aircraftMassKg: MASS
+  });
 
   function reset() {
     Object.assign(s, {
@@ -33,8 +40,8 @@ export function createFlightModel(start) {
     const q = 0.5 * RHO * s.speed * s.speed;
     const lift = q * AREA * cl;
     const drag = q * AREA * cd;
-    const thrust = enginePower *
-      Math.min(MAX_THRUST, POWER_W / Math.max(s.speed, 1));
+    const { thrustAcceleration } = propeller.update(enginePower, s.speed);
+    const thrust = MASS * thrustAcceleration;
 
     // Atitude
     s.pitch += c.pitch * 14 * D2R * authority * dt;

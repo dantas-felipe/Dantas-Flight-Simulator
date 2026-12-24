@@ -5,8 +5,8 @@ export function setupThrottle(onThrottleChange) {
 
   panel.style.cssText = `
     position: fixed;
-    right: 18px;
-    bottom: 20px;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
     width: 100px;
     height: 260px;
     background: linear-gradient(145deg, #30343a, #111418);
@@ -49,10 +49,10 @@ export function setupThrottle(onThrottleChange) {
   const knob = document.createElement('div');
   knob.style.cssText = `
     position: absolute;
-    width: 34px;
-    height: 34px;
-    left: 32px;
-    top: 181px;
+    width: 44px;
+    height: 44px;
+    left: 27px;
+    top: 176px;
     border-radius: 50%;
     background: radial-gradient(
       circle at 35% 30%,
@@ -122,7 +122,7 @@ export function setupThrottle(onThrottleChange) {
       100 * (maxY - y) / (maxY - minY)
     );
 
-    knob.style.top = `${y - 17}px`;
+    knob.style.top = `${y - 22}px`;
     readout.textContent = `${power}%`;
 
     onThrottleChange(power);
