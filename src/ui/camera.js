@@ -1,10 +1,27 @@
-// Alternância entre câmera externa e cockpit original do modelo GLB.
+// Câmera externa e câmera do cockpit original do modelo GLB.
 export function createCameraController({ THREE, camera, scene }) {
   let aircraft = null;
   let model = null;
   let mode = 'external';
+  let canvas = null;
 
   const externalNear = camera.near;
+
+  // Posição de observação no espaço local do GLB.
+  // O ponto fica no assento esquerdo, acima da borda superior do painel.
+  const pilotEye = new THREE.Vector3(-0.25, 1.78, 0.05);
+
+  // Olhar livre no cockpit, sem alterar a orientação da aeronave.
+  let lookYaw = 0;
+  let lookPitch = 0;
+  let activePointer = null;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+
+  const LOOK_SENSITIVITY = 0.0035;
+  const MAX_LOOK_YAW = 1.25;
+  const MIN_LOOK_PITCH = -0.48;
+  const MAX_LOOK_PITCH = 0.42;
 
   const style = document.createElement('style');
   style.textContent = `
@@ -39,7 +56,67 @@ export function createCameraController({ THREE, camera, scene }) {
   button.setAttribute('aria-label', 'Alternar câmera externa e cockpit');
   document.body.appendChild(button);
 
+  function resetCockpitLook() {
+    lookYaw = 0;
+    lookPitch = 0;
+    camera.rotation.set(0, 0, 0);
+  }
+
+  function onPointerDown(event) {
+    if (mode !== 'cockpit' || activePointer !== null) return;
+    activePointer = event.pointerId;
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+  }
+
+  function onPointerMove(event) {
+    if (mode !== 'cockpit' || event.pointerId !== activePointer) return;
+
+    const dx = event.clientX - lastPointerX;
+    const dy = event.clientY - lastPointerY;
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+
+    lookYaw = THREE.MathUtils.clamp(
+      lookYaw - dx * LOOK_SENSITIVITY,
+      -MAX_LOOK_YAW,
+      MAX_LOOK_YAW
+    );
+    lookPitch = THREE.MathUtils.clamp(
+      lookPitch - dy * LOOK_SENSITIVITY,
+      MIN_LOOK_PITCH,
+      MAX_LOOK_PITCH
+    );
+
+    camera.rotation.set(lookPitch, lookYaw, 0, 'YXZ');
+  }
+
+  function onPointerUp(event) {
+    if (event.pointerId === activePointer) activePointer = null;
+  }
+
+  function attachLookControls() {
+    const foundCanvas = document.querySelector('canvas');
+    if (!foundCanvas || foundCanvas === canvas) return;
+
+    if (canvas) {
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('lostpointercapture', onPointerUp);
+    }
+
+    canvas = foundCanvas;
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('lostpointercapture', onPointerUp);
+  }
+
   function enterExternal() {
+    activePointer = null;
     if (camera.parent) camera.parent.remove(camera);
     scene.add(camera);
     camera.near = externalNear;
@@ -52,22 +129,21 @@ export function createCameraController({ THREE, camera, scene }) {
   function enterCockpit() {
     if (!aircraft || !model) return false;
 
+    attachLookControls();
     model.updateMatrixWorld(true);
     aircraft.updateMatrixWorld(true);
 
-    // Ponto inicial de observação aproximado na posição do piloto.
-    // Coordenadas identificadas a partir da geometria original do GLB.
-    const pilotEyeInModel = new THREE.Vector3(-0.25, 1.58, 0.05);
-    const eyeWorld = model.localToWorld(pilotEyeInModel.clone());
+    // Converte o ponto dos olhos do espaço original do GLB para o espaço da aeronave.
+    const eyeWorld = model.localToWorld(pilotEye.clone());
     const eyeInAircraft = aircraft.worldToLocal(eyeWorld.clone());
 
     if (camera.parent) camera.parent.remove(camera);
     aircraft.add(camera);
     camera.position.copy(eyeInAircraft);
-    camera.rotation.set(0, 0, 0);
     camera.near = 0.025;
     camera.updateProjectionMatrix();
 
+    resetCockpitLook();
     mode = 'cockpit';
     button.textContent = 'CÂMERA: COCKPIT';
     return true;
@@ -87,6 +163,7 @@ export function createCameraController({ THREE, camera, scene }) {
     setAircraft(aircraftGroup, aircraftModel) {
       aircraft = aircraftGroup;
       model = aircraftModel;
+      attachLookControls();
       enterExternal();
     },
 
