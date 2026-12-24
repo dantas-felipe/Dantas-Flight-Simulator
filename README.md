@@ -18,7 +18,7 @@ Objetivos
 - Simulação de voo realista.
 - Aeronaves com sistemas e instrumentos funcionais.
 - Ambiente 3D com relevo e aeroportos.
-- Meteorologia dinâmica.
+- Meteorologia dinâmica com camadas procedurais de estratocúmulos, cúmulos e cirros.
 - Compatibilidade com celulares Android.
 
 Desenvolvimento
