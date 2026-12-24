@@ -57,7 +57,7 @@ import { addAirport } from './src/world/airport.js';
 import { createTerrain } from './src/world/terrain.js';
 import { createCloudLayer } from './src/world/clouds.js';
 import { createAircraftShadow } from './src/world/aircraft-shadow.js';
-import { surfaceHeight, visualOffset } from './src/world/surface.js';
+import { surfaceHeight } from './src/world/surface.js';
 
 try {
   setupOrientation();
@@ -157,7 +157,7 @@ try {
   let lastFrameTime = null;
 
   const flight = createFlightModel(
-    { x: 0, z: 50 }, cessna172Config.propeller
+    { x: 0, z: 50 }, cessna172Config.propeller, surfaceHeight
   );
   const previous = new THREE.Vector3();
   const current = new THREE.Vector3();
@@ -165,12 +165,12 @@ try {
   const controls = setupFlightControls({
     onReset() {
       flight.reset();
-      current.set(flight.state.x, 0, flight.state.z);
+      current.set(flight.state.x, flight.state.y, flight.state.z);
       previous.copy(current);
     },
     systemPanels: [ignitionPanel.panel, fuelPanel.panel]
   });
-  current.set(flight.state.x, 0, flight.state.z);
+  current.set(flight.state.x, flight.state.y, flight.state.z);
   previous.copy(current);
 
   aircraftLoader.load(
@@ -316,8 +316,8 @@ try {
       aircraft.position.lerpVectors(previous, current, alpha);
       aircraft.rotation.set(s.pitch, -s.heading, -s.bank);
       const { x, y, z } = aircraft.position;
-      aircraftShadow.update(aircraft.position, s.heading, surfaceHeight(x, z));
-      aircraft.position.y += visualOffset(x, y, z);
+      const ground = surfaceHeight(x, z);
+      aircraftShadow.update({ x, y: y - ground, z }, s.heading, ground);
       hud.updateFlight(s);
     }
 
