@@ -146,7 +146,7 @@ export function createHUD() {
 
     #dfs-warning {
       position: fixed;
-      top: 12px;
+      top: 215px;
       left: 50%;
       transform: translateX(-50%);
       display: none;
@@ -177,11 +177,6 @@ export function createHUD() {
       text-overflow: ellipsis;
       white-space: nowrap;
       text-shadow: 0 1px 3px #000;
-    }
-
-    /* O horizonte artificial será reorganizado em uma etapa própria. */
-    #pfd {
-      display: none !important;
     }
 
     #flight {

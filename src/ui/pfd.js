@@ -13,7 +13,7 @@ export function createPFD() {
   style.textContent = `
     #pfd {
       position: fixed;
-      top: 8px;
+      top: 28px;
       left: 50%;
       transform: translateX(-50%);
       width: min(360px, 96vw);
@@ -29,8 +29,15 @@ export function createPFD() {
 
     @media (orientation: landscape) {
       #pfd {
-        top: 8px;
+        top: 28px;
         width: min(340px, 48vw);
+      }
+    }
+
+    @media (max-height: 420px) {
+      #pfd {
+        top: 24px;
+        width: min(300px, 44vw);
       }
     }
   `;
