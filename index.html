@@ -57,6 +57,7 @@ import { addAirport } from './src/world/airport.js';
 import { createTerrain } from './src/world/terrain.js';
 import { createCloudLayer } from './src/world/clouds.js';
 import { createAircraftShadow } from './src/world/aircraft-shadow.js';
+import { surfaceHeight, visualOffset } from './src/world/surface.js';
 
 try {
   setupOrientation();
@@ -314,7 +315,9 @@ try {
       const alpha = physicsAccumulator / PHYSICS_DT;
       aircraft.position.lerpVectors(previous, current, alpha);
       aircraft.rotation.set(s.pitch, -s.heading, -s.bank);
-      aircraftShadow.update(aircraft.position, s.heading);
+      const { x, y, z } = aircraft.position;
+      aircraftShadow.update(aircraft.position, s.heading, surfaceHeight(x, z));
+      aircraft.position.y += visualOffset(x, y, z);
       hud.updateFlight(s);
     }
 
