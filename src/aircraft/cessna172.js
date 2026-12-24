@@ -37,7 +37,7 @@ export const cessna172Config = Object.freeze({
 
   
   propeller: Object.freeze({
-    maxThrustAcceleration: 6.0,
+    maxThrustAcceleration: 2.6,
     minEfficiency: 0.45,
     maxEfficiency: 0.85,
     peakEfficiencySpeed: 35,

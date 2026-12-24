@@ -3,6 +3,9 @@ export function createPropellerSystem(config = {}) {
   const MAX_THRUST_ACCELERATION =
     config.maxThrustAcceleration ?? 6.0;
 
+  const ENGINE_POWER_W = config.enginePowerW ?? 107000;
+  const AIRCRAFT_MASS_KG = config.aircraftMassKg ?? 1050;
+
   const MIN_EFFICIENCY =
     config.minEfficiency ?? 0.45;
 
@@ -36,10 +39,11 @@ export function createPropellerSystem(config = {}) {
       )
     );
 
-    const thrustAcceleration =
-      power *
-      MAX_THRUST_ACCELERATION *
-      efficiency;
+    const powerLimitedAcceleration =
+      ENGINE_POWER_W * efficiency /
+      (AIRCRAFT_MASS_KG * Math.max(speed, 1));
+    const thrustAcceleration = power *
+      Math.min(MAX_THRUST_ACCELERATION, powerLimitedAcceleration);
 
     return {
       thrustAcceleration,

@@ -269,7 +269,10 @@ const MAX_PHYSICS_STEPS = 12;
 let physicsAccumulator = 0;
 let lastFrameTime = null;
 
-const flight = createFlightModel({ x: 0, z: 50 });
+const flight = createFlightModel(
+  { x: 0, z: 50 },
+  cessna172Config.propeller
+);
 const previous = new THREE.Vector3();
 const current = new THREE.Vector3();
 
