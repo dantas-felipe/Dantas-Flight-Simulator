@@ -56,6 +56,7 @@ import { setupOrientation } from './src/ui/orientation.js';
 import { addAirport } from './src/world/airport.js';
 import { createTerrain } from './src/world/terrain.js';
 import { createCloudLayer } from './src/world/clouds.js';
+import { createAircraftShadow } from './src/world/aircraft-shadow.js';
 
 try {
   setupOrientation();
@@ -107,6 +108,7 @@ try {
   scene.add(createTerrain(THREE));
   addAirport(scene, THREE);
   const cloudLayer = createCloudLayer(scene, THREE);
+  const aircraftShadow = createAircraftShadow(THREE);
 
   const mountainMaterial = new THREE.MeshStandardMaterial({
     color: 0x657c61, roughness: 1
@@ -175,10 +177,6 @@ try {
     function (gltf) {
       const model = gltf.scene;
       model.rotation.y = Math.PI;
-      model.traverse((child) => {
-        if (child.isMesh) child.castShadow = true;
-      });
-
       const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
       model.scale.setScalar(11 / Math.max(size.x, size.y, size.z));
       const box = new THREE.Box3().setFromObject(model);
@@ -189,6 +187,7 @@ try {
       aircraft.rotation.order = 'YXZ';
       aircraft.add(model);
       scene.add(aircraft);
+      scene.add(aircraftShadow.mesh);
 
       cameraController.setAircraft(aircraft, model);
       hud.setAircraftStatus('Aeronave: ' + cessna172Config.name + ' carregado');
@@ -315,6 +314,7 @@ try {
       const alpha = physicsAccumulator / PHYSICS_DT;
       aircraft.position.lerpVectors(previous, current, alpha);
       aircraft.rotation.set(s.pitch, -s.heading, -s.bank);
+      aircraftShadow.update(aircraft.position, s.heading);
       hud.updateFlight(s);
     }
 
