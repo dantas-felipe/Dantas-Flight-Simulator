@@ -280,10 +280,9 @@ const controls = setupFlightControls({
     previous.copy(current);
   },
   systemPanels: [
-    ignitionPanel.panel,
-    fuelPanel.panel,
-    document.getElementById('hud')
-  ]
+  ignitionPanel.panel,
+  fuelPanel.panel
+]
 });
 current.set(flight.state.x, 0, flight.state.z);
 previous.copy(current);
