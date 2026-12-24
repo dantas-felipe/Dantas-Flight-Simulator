@@ -102,8 +102,10 @@ import { setupFuelSelector } from './src/controls/fuel-selector.js';
 import { createFlightModel } from './src/physics/flight-model.js';
 import { setupFlightControls } from './src/controls/flight-controls.js';
 import { cessna172Config } from './src/aircraft/cessna172.js';
+import { setupOrientation } from './src/ui/orientation.js';
   
 try {
+  setupOrientation();
   const hud = createHUD();
   const scene = new THREE.Scene();
 
