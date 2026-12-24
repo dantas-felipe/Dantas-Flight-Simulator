@@ -133,12 +133,31 @@ try {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   document.body.appendChild(renderer.domElement);
 
   // Iluminação
   const sunlight = new THREE.DirectionalLight(0xffffff, 2);
   sunlight.position.set(-100, 200, 100);
+  sunlight.castShadow = true;
+  const shadowMapSize = navigator.maxTouchPoints > 0 ||
+    window.matchMedia('(pointer: coarse)').matches
+      ? 1024
+      : 2048;
+  sunlight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+  sunlight.shadow.camera.left = -8000;
+  sunlight.shadow.camera.right = 8000;
+  sunlight.shadow.camera.top = 8000;
+  sunlight.shadow.camera.bottom = -8000;
+  sunlight.shadow.camera.near = 0.1;
+  sunlight.shadow.camera.far = 12000;
+  sunlight.shadow.camera.updateProjectionMatrix();
+  sunlight.shadow.bias = -0.0001;
+  sunlight.shadow.normalBias = 0.5;
   scene.add(sunlight);
 
   scene.add(new THREE.HemisphereLight(
@@ -228,6 +247,7 @@ const MAX_FRAME_DT = 0.1;
 const MAX_PHYSICS_STEPS = 12;
 
 let physicsAccumulator = 0;
+let shadowMapAccumulator = 0;
 let lastFrameTime = null;
 
 const flight = createFlightModel(
@@ -257,6 +277,9 @@ aircraftLoader.load(
   function (gltf) {
     const model = gltf.scene;
     model.rotation.y = Math.PI;
+    model.traverse((child) => {
+      if (child.isMesh) child.castShadow = true;
+    });
 
     // Escala pela envergadura real (11 m) e apoia as rodas no solo
     const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
@@ -385,6 +408,12 @@ aircraftLoader.load(
     );
 
     cloudLayer.update(frameTime);
+    shadowMapAccumulator += frameTime;
+    if (shadowMapAccumulator >= 0.1) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowMapAccumulator = 0;
+    }
+
     physicsAccumulator += frameTime;
 
     // Física com passo fixo de 120 Hz

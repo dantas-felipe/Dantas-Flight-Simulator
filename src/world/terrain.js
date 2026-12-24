@@ -42,5 +42,6 @@ export function createTerrain(THREE) {
 
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -1;
+  ground.receiveShadow = true;
   return ground;
 }
