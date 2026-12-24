@@ -8,7 +8,9 @@ const STALL = 16 * D2R;
 const FLAPS = [ { cl: 0, cd: 0 }, { cl: 0.3, cd: 0.015 }, { cl: 0.6, cd: 0.05 } ];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function createFlightModel(start, propellerConfig = {}) {
+export function createFlightModel(
+  start, propellerConfig = {}, groundHeight = () => 0
+) {
   const s = {};
   const propeller = createPropellerSystem({
     ...propellerConfig,
@@ -18,7 +20,7 @@ export function createFlightModel(start, propellerConfig = {}) {
 
   function reset() {
     Object.assign(s, {
-      x: start.x, y: 0, z: start.z, speed: 0, gamma: 0, heading: 0,
+      x: start.x, y: groundHeight(start.x, start.z), z: start.z, speed: 0, gamma: 0, heading: 0,
       pitch: 0, bank: 0, onGround: true, stall: false, crashed: false,
       verticalSpeed: 0, flaps: 0
     });
@@ -94,20 +96,28 @@ export function createFlightModel(start, propellerConfig = {}) {
       s.bank = clamp(s.bank + s.slip * 0.6 * dt, -60 * D2R, 60 * D2R);
     }
 
+    const groundBefore = groundHeight(s.x, s.z);
     const horizontal = s.speed * Math.cos(s.gamma) * dt;
     s.x += Math.sin(s.heading) * horizontal;
     s.z -= Math.cos(s.heading) * horizontal;
     s.verticalSpeed = s.speed * Math.sin(s.gamma);
     s.y += s.verticalSpeed * dt;
 
-    // Toque no solo
-    if (!s.onGround && s.y < 0) {
-      s.crashed = s.verticalSpeed < -3.5 || Math.abs(s.bank) > 15 * D2R ||
-        s.pitch < -3 * D2R;
+    const ground = groundHeight(s.x, s.z);
+    if (s.onGround) {
+      s.y = ground;
+    } else if (s.y < ground) {
+      // Toque no solo: conta a velocidade de aproximação à superfície.
+      // Degraus, como a borda da pista, não entram na inclinação.
+      const rise = ground - groundBefore;
+      const slopeSpeed = Math.abs(rise) < 0.5 ? rise / dt : 0;
+      s.crashed = s.verticalSpeed - slopeSpeed < -3.5 ||
+        Math.abs(s.bank) > 15 * D2R || s.pitch < -3 * D2R;
       if (s.crashed) s.speed = 0;
-      Object.assign(s, { y: 0, gamma: 0, bank: 0, verticalSpeed: 0, onGround: true });
+      Object.assign(s, {
+        y: ground, gamma: 0, bank: 0, verticalSpeed: 0, onGround: true
+      });
     }
-    s.y = Math.max(0, s.y);
     return s;
   }
 
