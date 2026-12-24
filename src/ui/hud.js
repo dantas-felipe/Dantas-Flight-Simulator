@@ -9,306 +9,582 @@ export function createHUD() {
     throw new Error('Painel HUD não encontrado.');
   }
 
-  // Remove o conteúdo antigo que estava no index.html.
   container.replaceChildren();
 
   const style = document.createElement('style');
+
   style.textContent = `
     #hud {
       position: fixed;
-      top: 64px;
-      right: 12px;
-      left: auto;
-      width: min(245px, 42vw);
-      max-height: 45vh;
-      overflow-y: auto;
-      padding: 12px;
-      color: #f2f6fa;
-      background: linear-gradient(
-        145deg,
-        rgba(27,35,44,.94),
-        rgba(8,13,19,.91)
-      );
-      border: 1px solid rgba(190,215,235,.25);
-      border-radius: 12px;
-      box-shadow: 0 5px 20px rgba(0,0,0,.35);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      font: 12px Arial, sans-serif;
-      z-index: 5;
+      inset: 0;
+      width: 100%;
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      margin: 0;
+      overflow: visible;
+      color: #f4f7fa;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      font-family: Arial, sans-serif;
+      z-index: 20;
       pointer-events: none;
     }
 
-    #hud .hud-header {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 9px;
-      border-bottom: 1px solid #ffffff24;
+    #hud * {
+      box-sizing: border-box;
     }
 
-    #hud .hud-brand {
+    #dfs-engine-panel,
+    #dfs-fuel-panel {
+      position: fixed;
+      top: 12px;
+      width: 145px;
+      padding: 10px;
+      color: #f5f7fa;
+      background: rgba(35, 45, 57, .68);
+      border: 1px solid rgba(220, 235, 248, .17);
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(0,0,0,.18);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    #dfs-engine-panel {
+      left: 12px;
+    }
+
+    #dfs-fuel-panel {
+      right: 12px;
+    }
+
+    .dfs-panel-title {
+      margin-bottom: 8px;
+      color: #c2d0dc;
+      font-size: 9px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .dfs-data-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+      min-height: 23px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .dfs-data-label {
+      color: #c2cbd4;
+      font-size: 10px;
+    }
+
+    .dfs-data-value {
+      color: #fff;
       font-size: 11px;
       font-weight: bold;
-      letter-spacing: 1px;
-    }
-
-    #hud .hud-status {
-      color: #a9d6f4;
-      font-size: 9px;
       text-align: right;
+      white-space: nowrap;
     }
 
-    #hud .hud-section {
-      padding-top: 10px;
+    #dfs-engine-status {
+      color: #ffd27a;
     }
 
-    #hud .hud-title {
-      margin-bottom: 6px;
-      color: #86bde5;
-      font-size: 9px;
-      font-weight: bold;
-      letter-spacing: 1px;
+    #dfs-flight-strip {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      min-height: 48px;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+      padding: 5px 8px;
+      color: white;
+      background: rgba(35, 45, 57, .76);
+      border: 1px solid rgba(220,235,248,.2);
+      border-radius: 11px;
+      box-shadow: 0 3px 12px rgba(0,0,0,.2);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
-    #hud .hud-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 4px 0;
-      border-bottom: 1px solid #ffffff0c;
+    .dfs-strip-item {
+      min-width: 0;
+      text-align: center;
+      white-space: nowrap;
     }
 
-    #hud .hud-label {
-      color: #aebbc7;
-    }
-
-    #hud .hud-value {
-      color: #fff;
-      font-weight: bold;
-      text-align: right;
-    }
-
-    #hud .hud-warning {
-      display: none;
-      margin-top: 8px;
-      padding: 7px;
-      border-radius: 6px;
-      color: #ffd1cc;
-      background: rgba(170,35,35,.28);
-      font-size: 10px;
-      font-weight: bold;
-    }
-
-    #hud .hud-warning.active {
+    .dfs-strip-label {
       display: block;
+      margin-bottom: 3px;
+      color: #b8c5d0;
+      font-size: 8px;
+      letter-spacing: .5px;
+    }
+
+    .dfs-strip-value {
+      display: block;
+      overflow: hidden;
+      color: #fff;
+      font-size: 13px;
+      font-weight: bold;
+      text-overflow: ellipsis;
+    }
+
+    .dfs-strip-unit {
+      color: #c2ccd5;
+      font-size: 9px;
+      font-weight: normal;
+    }
+
+    #dfs-warning {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      padding: 8px 14px;
+      color: white;
+      background: rgba(155, 35, 35, .88);
+      border: 1px solid rgba(255,180,180,.5);
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: bold;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #dfs-warning.active {
+      display: block;
+    }
+
+    #dfs-aircraft-status {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 35vw;
+      overflow: hidden;
+      color: rgba(255,255,255,.85);
+      font-size: 9px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    /* O horizonte artificial será reorganizado em uma etapa própria. */
+    #pfd {
+      display: none !important;
     }
 
     #flight {
       display: none !important;
     }
 
-    @media (orientation: portrait) {
-      #hud {
-        top: 210px;
-        right: 10px;
-        width: min(185px, 46vw);
+    @media (max-width: 650px) {
+      #dfs-engine-panel,
+      #dfs-fuel-panel {
+        top: 8px;
+        width: 112px;
+        padding: 7px;
+      }
+
+      #dfs-engine-panel {
+        left: 8px;
+      }
+
+      #dfs-fuel-panel {
+        right: 8px;
+      }
+
+      .dfs-panel-title {
+        font-size: 8px;
+        margin-bottom: 5px;
+      }
+
+      .dfs-data-row {
+        min-height: 19px;
+      }
+
+      .dfs-data-label {
+        font-size: 8px;
+      }
+
+      .dfs-data-value {
+        font-size: 9px;
+      }
+
+      #dfs-flight-strip {
+        left: 7px;
+        right: 7px;
+        bottom: 7px;
+        min-height: 43px;
+        padding: 4px 3px;
+      }
+
+      .dfs-strip-label {
+        font-size: 7px;
+      }
+
+      .dfs-strip-value {
+        font-size: 11px;
+      }
+
+      #dfs-aircraft-status {
+        top: 5px;
+        max-width: 30vw;
+        font-size: 8px;
       }
     }
 
-    @media (orientation: landscape) {
-      #hud {
-        top: 64px;
-        right: 12px;
-        width: min(220px, 30vw);
+    @media (max-height: 420px) {
+      #dfs-engine-panel,
+      #dfs-fuel-panel {
+        top: 7px;
+      }
+
+      #dfs-flight-strip {
+        bottom: 6px;
+        min-height: 39px;
       }
     }
   `;
 
   document.head.appendChild(style);
 
-  function createElement(tag, className, parent) {
+  function createElement(tag, className, parent, id) {
     const element = document.createElement(tag);
     element.className = className;
+
+    if (id) element.id = id;
+
     parent.appendChild(element);
     return element;
   }
 
-  const header = createElement(
-    'div',
-    'hud-header',
-    container
-  );
-
-  const brand = createElement(
-    'div',
-    'hud-brand',
-    header
-  );
-
-  const status = createElement(
-    'div',
-    'hud-status',
-    header
-  );
-
-  brand.textContent = 'DFS | FLIGHT DATA';
-  status.textContent = 'CARREGANDO';
-
-  function createSection(title) {
-    const section = createElement(
+  function createPanel(id, title) {
+    const panel = createElement(
       'section',
-      'hud-section',
-      container
+      '',
+      container,
+      id
     );
 
     const heading = createElement(
       'div',
-      'hud-title',
-      section
+      'dfs-panel-title',
+      panel
     );
 
     heading.textContent = title;
 
-    return section;
+    return panel;
   }
 
-  function createRow(parent, label) {
+  function createRow(parent, label, id) {
     const row = createElement(
       'div',
-      'hud-row',
+      'dfs-data-row',
       parent
     );
 
     const name = createElement(
       'span',
-      'hud-label',
-      row
-    );
-
-    const value = createElement(
-      'span',
-      'hud-value',
+      'dfs-data-label',
       row
     );
 
     name.textContent = label;
+
+    const value = createElement(
+      'span',
+      'dfs-data-value',
+      row,
+      id
+    );
+
     value.textContent = '--';
 
     return value;
   }
 
-  const engineSection = createSection('MOTOR');
+  function createStripItem(parent, label, id, unit) {
+    const item = createElement(
+      'div',
+      'dfs-strip-item',
+      parent
+    );
 
-  const rpmDisplay = createRow(engineSection, 'Rotação');
-  const engineStatus = createRow(engineSection, 'Estado');
-  const manifoldDisplay = createRow(engineSection, 'Pressão MAP');
-  const fuelFlowDisplay = createRow(engineSection, 'Consumo');
-  const oilPressureDisplay = createRow(engineSection, 'Pressão óleo');
-  const oilTemperatureDisplay = createRow(engineSection, 'Temperatura óleo');
+    const title = createElement(
+      'span',
+      'dfs-strip-label',
+      item
+    );
 
-  const fuelSection = createSection('COMBUSTÍVEL');
+    title.textContent = label;
 
-  const leftFuelDisplay = createRow(fuelSection, 'Tanque esquerdo');
-  const rightFuelDisplay = createRow(fuelSection, 'Tanque direito');
-  const totalFuelDisplay = createRow(fuelSection, 'Total disponível');
-  const selectorDisplay = createRow(fuelSection, 'Seletor');
+    const value = createElement(
+      'span',
+      'dfs-strip-value',
+      item,
+      id
+    );
 
-  const flightWarning = createElement(
-    'div',
-    'hud-warning',
-    container
-  );
+    value.textContent = '--';
 
-  const fuelWarning = createElement(
-    'div',
-    'hud-warning',
-    container
-  );
+    if (unit) {
+      const suffix = createElement(
+        'span',
+        'dfs-strip-unit',
+        value
+      );
 
-  function format(value, decimals = 1) {
-    const number = Number(value);
+      suffix.textContent = ' ' + unit;
+    }
 
-    return Number.isFinite(number)
-      ? number.toFixed(decimals)
+    return value;
+  }
+
+  function setValue(element, value) {
+    element.textContent = value;
+  }
+
+  function number(value, decimals = 0) {
+    const n = Number(value);
+
+    return Number.isFinite(n)
+      ? n.toFixed(decimals)
       : '--';
   }
 
-  function showWarning(element, message) {
-    element.textContent = message;
-    element.classList.toggle('active', Boolean(message));
-  }
+  const enginePanel = createPanel(
+    'dfs-engine-panel',
+    'Motor'
+  );
+
+  const rpmDisplay = createRow(
+    enginePanel,
+    'RPM',
+    'dfs-rpm'
+  );
+
+  const engineStatus = createRow(
+    enginePanel,
+    'Estado',
+    'dfs-engine-status'
+  );
+
+  const mapDisplay = createRow(
+    enginePanel,
+    'MAP',
+    'dfs-map'
+  );
+
+  const oilPressureDisplay = createRow(
+    enginePanel,
+    'Óleo',
+    'dfs-oil-pressure'
+  );
+
+  const oilTemperatureDisplay = createRow(
+    enginePanel,
+    'Temp.',
+    'dfs-oil-temperature'
+  );
+
+  const fuelFlowDisplay = createRow(
+    enginePanel,
+    'Consumo',
+    'dfs-fuel-flow'
+  );
+
+  const fuelPanel = createPanel(
+    'dfs-fuel-panel',
+    'Combustível'
+  );
+
+  const totalFuelDisplay = createRow(
+    fuelPanel,
+    'Total',
+    'dfs-fuel-total'
+  );
+
+  const leftFuelDisplay = createRow(
+    fuelPanel,
+    'Esquerdo',
+    'dfs-fuel-left'
+  );
+
+  const rightFuelDisplay = createRow(
+    fuelPanel,
+    'Direito',
+    'dfs-fuel-right'
+  );
+
+  const selectorDisplay = createRow(
+    fuelPanel,
+    'Seletor',
+    'dfs-fuel-selector'
+  );
+
+  const status = createElement(
+    'div',
+    '',
+    container,
+    'dfs-aircraft-status'
+  );
+
+  status.textContent = 'DFS | INICIALIZANDO';
+
+  const warning = createElement(
+    'div',
+    '',
+    container,
+    'dfs-warning'
+  );
+
+  const strip = createElement(
+    'div',
+    '',
+    container,
+    'dfs-flight-strip'
+  );
+
+  const speedDisplay = createStripItem(
+    strip,
+    'SPD',
+    'dfs-speed',
+    'kt'
+  );
+
+  const altitudeDisplay = createStripItem(
+    strip,
+    'ALT',
+    'dfs-altitude',
+    'ft'
+  );
+
+  const headingDisplay = createStripItem(
+    strip,
+    'HDG',
+    'dfs-heading',
+    '°'
+  );
+
+  const verticalSpeedDisplay = createStripItem(
+    strip,
+    'V/S',
+    'dfs-vertical-speed',
+    'fpm'
+  );
+
+  const rpmStripDisplay = createStripItem(
+    strip,
+    'RPM',
+    'dfs-strip-rpm',
+    ''
+  );
+
+  const fuelStripDisplay = createStripItem(
+    strip,
+    'FUEL',
+    'dfs-strip-fuel',
+    'kg'
+  );
 
   return {
     setAircraftStatus(message) {
-      status.textContent = message;
+      setValue(status, message);
     },
 
     updateFlight(s) {
       drawPFD(s);
 
-      const warning = s.crashed
-        ? 'BATIDA: toque em Reiniciar'
-        : s.stall
-          ? 'ESTOL: baixe o nariz'
-          : '';
+      // O modelo usa m/s, metros e radianos.
+      const speedKt = Math.max(0, Number(s.speed) || 0) * 1.943844;
+      const altitudeFt = Math.max(0, Number(s.y) || 0) * 3.28084;
 
-      showWarning(flightWarning, warning);
+      const heading = (
+        (Number(s.heading) * 180 / Math.PI % 360 + 360) % 360
+      );
+
+      const verticalSpeedFpm =
+        (Number(s.verticalSpeed) || 0) * 196.8504;
+
+      setValue(speedDisplay, number(speedKt, 0));
+      setValue(altitudeDisplay, number(altitudeFt, 0));
+      setValue(headingDisplay, String(Math.round(heading)).padStart(3, '0'));
+      setValue(verticalSpeedDisplay, number(verticalSpeedFpm, 0));
+
+      let message = '';
+
+      if (s.crashed) {
+        message = 'BATIDA — REINICIE A AERONAVE';
+      } else if (s.stall) {
+        message = 'ESTOL — REDUZA O ÂNGULO DE ATAQUE';
+      }
+
+      warning.textContent = message;
+      warning.classList.toggle('active', Boolean(message));
     },
 
     updateEngine(rpm, running, starting = false) {
-      rpmDisplay.textContent =
-        Math.round(Number(rpm) || 0) + ' RPM';
+      const value = Math.round(Number(rpm) || 0);
 
-      engineStatus.textContent = starting
-        ? 'DANDO PARTIDA'
-        : running
-          ? 'LIGADO'
-          : 'DESLIGADO';
+      setValue(rpmDisplay, String(value));
+      setValue(rpmStripDisplay, String(value));
+
+      setValue(
+        engineStatus,
+        starting ? 'PARTIDA' : running ? 'LIGADO' : 'DESLIGADO'
+      );
 
       engineStatus.style.color = running
-        ? '#8ee6a7'
+        ? '#91e5a6'
         : starting
           ? '#ffd27a'
-          : '#d0d7df';
+          : '#ffffff';
     },
 
     updateEngineInstruments(data) {
-      manifoldDisplay.textContent =
-        format(data.manifoldPressure) + ' inHg';
+      setValue(mapDisplay, number(data.manifoldPressure, 1) + ' inHg');
+      setValue(
+        oilPressureDisplay,
+        number(data.oilPressure, 0) + ' PSI'
+      );
 
-      fuelFlowDisplay.textContent =
-        format(data.fuelFlowKgPerHour) + ' kg/h';
+      setValue(
+        oilTemperatureDisplay,
+        number(data.oilTemperature, 0) + ' °C'
+      );
 
-      oilPressureDisplay.textContent =
-        format(data.oilPressure) + ' PSI';
-
-      oilTemperatureDisplay.textContent =
-        format(data.oilTemperature) + ' °C';
+      setValue(
+        fuelFlowDisplay,
+        number(data.fuelFlowKgPerHour, 1) + ' kg/h'
+      );
     },
 
     updateFuel(data) {
-      leftFuelDisplay.textContent =
-        format(data.leftFuelKg) + ' kg';
-
-      rightFuelDisplay.textContent =
-        format(data.rightFuelKg) + ' kg';
-
-      totalFuelDisplay.textContent =
-        format(data.totalFuelKg) + ' kg';
-
-      selectorDisplay.textContent =
-        data.selector || '--';
-
-      let warning = '';
+      setValue(totalFuelDisplay, number(data.totalFuelKg, 1) + ' kg');
+      setValue(leftFuelDisplay, number(data.leftFuelKg, 1) + ' kg');
+      setValue(rightFuelDisplay, number(data.rightFuelKg, 1) + ' kg');
+      setValue(selectorDisplay, data.selector || '--');
+      setValue(fuelStripDisplay, number(data.totalFuelKg, 1));
 
       if (data.empty) {
-        warning = 'SEM COMBUSTÍVEL NO TANQUE SELECIONADO';
+        fuelPanel.style.borderColor = 'rgba(255,90,90,.8)';
       } else if (data.lowFuel) {
-        warning = 'COMBUSTÍVEL BAIXO';
+        fuelPanel.style.borderColor = 'rgba(255,190,70,.8)';
+      } else {
+        fuelPanel.style.borderColor = 'rgba(220,235,248,.17)';
       }
-
-      showWarning(fuelWarning, warning);
     }
   };
 }
