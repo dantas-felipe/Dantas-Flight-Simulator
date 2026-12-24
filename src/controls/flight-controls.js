@@ -3,16 +3,17 @@ export function setupFlightControls({ onReset, systemPanels }) {
   const c = { pitch: 0, roll: 0, yaw: 0, brake: true, flaps: 0 };
   const style = document.createElement('style');
   style.textContent = `
-    #stick{position:fixed;left:14px;bottom:20px;width:128px;height:128px;border-radius:50%;
+    #stick{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;
       background:#111418cc;border:2px solid #626970;touch-action:none;z-index:900}
-    #stick i{position:absolute;left:42px;top:42px;width:40px;height:40px;border-radius:50%;
+    #stick i{position:absolute;left:48px;top:48px;width:44px;height:44px;border-radius:50%;
       background:#aab;pointer-events:none}
-    #keys{position:fixed;left:150px;bottom:20px;display:grid;grid-template-columns:54px 54px;
-      gap:6px;z-index:900}
-    #keys button,#sys{min-height:40px;color:#fff;background:#252a30;border:1px solid #687078;
+    #keys{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 148px);bottom:max(20px,env(safe-area-inset-bottom));
+      display:grid;grid-template-columns:66px 66px;gap:8px;z-index:900}
+    #keys button,#sys{min-width:66px;min-height:48px;color:#fff;background:#252a30;border:1px solid #687078;
       border-radius:6px;font-weight:bold;font-size:11px;touch-action:none;user-select:none}
     #keys button.on{background:#a32a2a;border-color:#ff9a9a}
-    #sys{position:fixed;right:12px;top:12px;padding:0 12px;z-index:1100}`;
+    #sys{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
+      padding:0 12px;z-index:1100}`;
   document.head.appendChild(style);
 
   const el = (tag, props, parent = document.body) =>
@@ -26,9 +27,10 @@ export function setupFlightControls({ onReset, systemPanels }) {
     if (e.pointerId !== active) return;
     const r = stick.getBoundingClientRect();
     const clamp = (v) => Math.max(-1, Math.min(1, v));
-    c.roll = clamp((e.clientX - r.left - r.width / 2) / 50);
-    c.pitch = clamp((e.clientY - r.top - r.height / 2) / 50); // puxar = subir
-    knob.style.transform = `translate(${c.roll * 40}px, ${c.pitch * 40}px)`;
+    const travel = (r.width - knob.offsetWidth) / 2;
+    c.roll = clamp((e.clientX - r.left - r.width / 2) / travel);
+    c.pitch = clamp((e.clientY - r.top - r.height / 2) / travel); // puxar = subir
+    knob.style.transform = `translate(${c.roll * travel}px, ${c.pitch * travel}px)`;
   }
   function release(e) {
     if (e.pointerId !== active) return;
@@ -44,6 +46,7 @@ export function setupFlightControls({ onReset, systemPanels }) {
   stick.addEventListener('pointermove', move);
   stick.addEventListener('pointerup', release);
   stick.addEventListener('pointercancel', release);
+  stick.addEventListener('lostpointercapture', release);
 
   const keys = el('div', { id: 'keys' });
   const button = (label) => el('button', { type: 'button', textContent: label }, keys);
