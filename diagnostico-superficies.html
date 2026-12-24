@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>DFS — Diagnóstico das superfícies do Cessna 172</title>
+  <style>
+    :root { color-scheme: dark; --panel: rgba(15,22,32,.92); --line: #344253; --muted: #aab6c5; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #101720; color: #f3f6fa; font: 14px system-ui, sans-serif; }
+    #view { position: absolute; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #panel { position: absolute; z-index: 2; top: 10px; left: 10px; width: min(330px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow: auto; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 8px 30px #0008; }
+    h1 { font-size: 16px; margin: 0 0 5px; }
+    p { color: var(--muted); font-size: 12px; line-height: 1.4; margin: 0 0 10px; }
+    .item { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-top: 1px solid #ffffff12; }
+    .item input { width: 18px; height: 18px; accent-color: #fff; flex: 0 0 auto; }
+    .swatch { width: 13px; height: 13px; border-radius: 4px; flex: 0 0 auto; }
+    .item label { flex: 1; line-height: 1.25; }
+    .item small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    button { border: 1px solid #46576b; border-radius: 8px; padding: 8px 10px; background: #263547; color: white; font: inherit; font-size: 12px; }
+    button:active { background: #40536a; }
+    #status { margin-top: 9px; font-size: 11px; color: #b7c6d8; }
+    #hint { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 1; max-width: calc(100vw - 20px); padding: 7px 11px; border-radius: 8px; background: #101720d9; color: #dce5ef; font-size: 11px; text-align: center; pointer-events: none; }
+    @media (max-width: 520px) { #panel { width: min(285px, calc(100vw - 20px)); } }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="view"></div>
+  <section id="panel">
+    <h1>Diagnóstico — Cessna 172</h1>
+    <p>Peças candidatas destacadas por cor. Arraste para girar, use pinça para zoom. Esta página não altera o modelo original nem o DFS.</p>
+    <div id="groups"></div>
+    <div class="buttons">
+      <button data-view="top">Vista superior</button>
+      <button data-view="side">Vista lateral</button>
+      <button data-view="front">Vista frontal</button>
+      <button data-view="reset">Enquadrar</button>
+    </div>
+    <div id="status">Carregando modelo…</div>
+  </section>
+  <div id="hint">Gire o avião e confira onde cada peça colorida está localizada.</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const mount = document.getElementById('view');
+    const status = document.getElementById('status');
+    const groupsRoot = document.getElementById('groups');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9aa9b8);
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.01, 1000);
+    camera.position.set(0, 7, 15);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    mount.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x56616d, 2.0));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(7, 12, 9);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffffff, 1.0);
+    fill.position.set(-8, 4, -7);
+    scene.add(fill);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 1, 0);
+    controls.minDistance = 2;
+    controls.maxDistance = 45;
+
+    const definitions = [
+      { key: 'ailerons', title: 'Ailerons (hipótese)', detail: 'Meshes .014 e .015 — candidatos nas extremidades das asas', color: 0xff3b30, suffixes: ['.014_Body_MAT_0', '.015_Body_MAT_0'] },
+      { key: 'flaps', title: 'Flaps (hipótese)', detail: 'Meshes .016 e .017 — candidatos na parte interna das asas', color: 0x00c8ff, suffixes: ['.016_Body_MAT_0', '.017_Body_MAT_0'] },
+      { key: 'elevator', title: 'Profundor (hipótese)', detail: 'Meshes .010 a .013 — candidatos na cauda horizontal', color: 0xffd400, suffixes: ['.010_Body_MAT_0', '.011_Body_MAT_0', '.012_Body_MAT_0', '.013_Body_MAT_0'] },
+      { key: 'rudder', title: 'Leme (hipótese)', detail: 'Mesh .008 — candidato na cauda vertical', color: 0x32d36b, suffixes: ['.008_Body_MAT_0'] }
+    ];
+
+    const meshesByGroup = new Map(definitions.map(d => [d.key, []]));
+    const originals = new Map();
+    let aircraft = null;
+
+    for (const def of definitions) {
+      const row = document.createElement('div');
+      row.className = 'item';
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = true;
+      check.id = 'show-' + def.key;
+      const swatch = document.createElement('span');
+      swatch.className = 'swatch';
+      swatch.style.background = '#' + def.color.toString(16).padStart(6, '0');
+      const label = document.createElement('label');
+      label.htmlFor = check.id;
+      label.textContent = def.title;
+      const small = document.createElement('small');
+      small.textContent = def.detail;
+      label.appendChild(small);
+      row.append(check, swatch, label);
+      groupsRoot.appendChild(row);
+      check.addEventListener('change', () => {
+        for (const mesh of meshesByGroup.get(def.key)) {
+          mesh.material = check.checked ? mesh.userData.highlightMaterial : mesh.userData.baseMaterial;
+        }
+      });
+    }
+
+    function findGroup(name) {
+      for (const def of definitions) {
+        if (def.suffixes.some(s => name.includes(s))) return def.key;
+      }
+      return null;
+    }
+
+    const loader = new GLTFLoader();
+    loader.load('./assets/aircraft/cessna172.glb', gltf => {
+      aircraft = gltf.scene;
+      aircraft.rotation.y = Math.PI;
+      aircraft.updateMatrixWorld(true);
+
+      aircraft.traverse(obj => {
+        if (!obj.isMesh) return;
+        const groupKey = findGroup(obj.name);
+        const sourceMaterials = Array.isArray(obj.material) ? obj.material : [obj.material];
+        const baseMaterials = sourceMaterials.map(mat => {
+          const clone = mat.clone();
+          clone.color?.set(0xaeb8c2);
+          clone.emissive?.set(0x000000);
+          return clone;
+        });
+        const highlightMaterials = sourceMaterials.map(mat => {
+          const clone = mat.clone();
+          const color = definitions.find(d => d.key === groupKey)?.color ?? 0xaeb8c2;
+          clone.color?.set(color);
+          clone.emissive?.set(color);
+          clone.emissiveIntensity = groupKey ? 0.24 : 0;
+          return clone;
+        });
+        obj.userData.baseMaterial = Array.isArray(obj.material) ? baseMaterials : baseMaterials[0];
+        obj.userData.highlightMaterial = Array.isArray(obj.material) ? highlightMaterials : highlightMaterials[0];
+        obj.material = groupKey ? obj.userData.highlightMaterial : obj.userData.baseMaterial;
+        if (groupKey) meshesByGroup.get(groupKey).push(obj);
+      });
+
+      scene.add(aircraft);
+      const box = new THREE.Box3().setFromObject(aircraft);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      controls.target.copy(center);
+      const maxDim = Math.max(size.x, size.y, size.z);
+      camera.near = Math.max(0.01, maxDim / 1000);
+      camera.far = maxDim * 20;
+      camera.position.set(center.x, center.y + maxDim * 0.55, center.z + maxDim * 1.35);
+      camera.lookAt(center);
+      camera.updateProjectionMatrix();
+      controls.update();
+
+      const counts = definitions.map(d => `${d.key}: ${meshesByGroup.get(d.key).length}`).join(' | ');
+      status.textContent = `Modelo carregado. ${counts}`;
+      definitions.forEach(d => {
+        const count = meshesByGroup.get(d.key).length;
+        const input = document.getElementById('show-' + d.key);
+        if (count === 0) {
+          input.disabled = true;
+          input.checked = false;
+        }
+      });
+    }, undefined, error => {
+      console.error(error);
+      status.textContent = 'Erro ao carregar o GLB. Confira se o arquivo está em assets/aircraft/cessna172.glb.';
+    });
+
+    function setView(kind) {
+      if (!aircraft) return;
+      const box = new THREE.Box3().setFromObject(aircraft);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const d = Math.max(size.x, size.y, size.z) * 1.55;
+      controls.target.copy(center);
+      if (kind === 'top') camera.position.set(center.x, center.y + d, center.z + 0.001);
+      if (kind === 'side') camera.position.set(center.x + d, center.y + d * 0.08, center.z);
+      if (kind === 'front') camera.position.set(center.x, center.y + d * 0.08, center.z + d);
+      if (kind === 'reset') camera.position.set(center.x, center.y + d * 0.55, center.z + d * 1.35);
+      camera.lookAt(center);
+      controls.update();
+    }
+
+    document.querySelectorAll('button[data-view]').forEach(button => {
+      button.addEventListener('click', () => setView(button.dataset.view));
+    });
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    renderer.setAnimationLoop(() => {
+      controls.update();
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
