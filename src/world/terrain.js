@@ -1,3 +1,5 @@
+import { groundTexture } from './textures.js';
+
 export function terrainElevation(x, z) {
   const distanceFromAirport = Math.hypot(x, z + 250);
   const blend = Math.max(
@@ -35,7 +37,7 @@ export function createTerrain(THREE) {
   const ground = new THREE.Mesh(
     geometry,
     new THREE.MeshStandardMaterial({
-      color: 0x527d43,
+      map: groundTexture(THREE, 16),
       roughness: 1
     })
   );

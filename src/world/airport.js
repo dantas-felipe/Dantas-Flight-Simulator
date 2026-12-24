@@ -1,3 +1,4 @@
+import { asphaltTexture, concreteTexture } from './textures.js';
 function addInstances(scene, THREE, geometry, material, positions) {
   const mesh = new THREE.InstancedMesh(
     geometry,
@@ -20,8 +21,16 @@ export function addAirport(scene, THREE) {
   const runwayStartZ = 75;
   const runwayEndZ = -575;
   const asphalt = new THREE.MeshStandardMaterial({
-    color: 0x34383c,
+    map: asphaltTexture(THREE, 2, 54),
     roughness: 0.95
+  });
+  const taxiAsphalt = new THREE.MeshStandardMaterial({
+    map: asphaltTexture(THREE, 4, 2),
+    roughness: 0.95
+  });
+  const concrete = new THREE.MeshStandardMaterial({
+    map: concreteTexture(THREE, 4, 4),
+    roughness: 0.9
   });
   const paint = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const taxiPaint = new THREE.MeshBasicMaterial({ color: 0xffd34e });
@@ -36,7 +45,7 @@ export function addAirport(scene, THREE) {
 
   const apron = new THREE.Mesh(
     new THREE.BoxGeometry(82, 0.35, 76),
-    asphalt
+    concrete
   );
   apron.position.set(96, 0.075, runwayCenterZ);
   apron.receiveShadow = true;
@@ -44,7 +53,7 @@ export function addAirport(scene, THREE) {
 
   const taxiway = new THREE.Mesh(
     new THREE.BoxGeometry(44, 0.35, 18),
-    asphalt
+    taxiAsphalt
   );
   taxiway.position.set(34, 0.075, runwayCenterZ);
   taxiway.receiveShadow = true;
@@ -113,6 +122,23 @@ export function addAirport(scene, THREE) {
   );
   taxiCenterline.position.set(34, 0.26, runwayCenterZ);
   scene.add(taxiCenterline);
+
+  // Posições de estacionamento com linha de entrada em curva
+  const flat = (geometry, material, x, z) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.29, z);
+    scene.add(mesh);
+  };
+  const lane = new THREE.PlaneGeometry(50, 0.35);
+  flat(lane, taxiPaint, 81, runwayCenterZ);
+  for (const side of [-1, 1]) {
+    const z = runwayCenterZ + side * 22;
+    // Quarto de círculo saindo da linha central do pátio
+    flat(new THREE.RingGeometry(21.8, 22.15, 32, 1, side < 0 ? Math.PI * 1.5 : 0, Math.PI / 2),
+      taxiPaint, 84, z);
+    flat(new THREE.RingGeometry(6.2, 6.6, 5), paint, 106, z + side * 6);
+  }
 
   const lightGeometry = new THREE.SphereGeometry(0.45, 8, 6);
   const lightMaterial = new THREE.MeshBasicMaterial({
