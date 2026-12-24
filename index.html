@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,57 +9,14 @@
 <meta name="theme-color" content="#080e16">
 
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  overflow: hidden;
-  font-family: Arial, sans-serif;
-  background: #87ceeb;
-}
-
-#flight {
-  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-  color: #fff; background: rgba(0,0,0,.6); padding: 6px 12px; border-radius: 6px;
-  font-size: 13px; text-align: center; width: max-content; max-width: 60vw; z-index: 3;
-}
-
-#hud {
-  position: absolute;
-  pointer-events: none;
-  right: 12px;
-  top: 64px;
-  max-width: 190px;
-  color: white;
-  background: rgba(0,0,0,.55);
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  z-index: 2;
-}
-
-#help {
-  position: absolute;
-  bottom: 15px;
-  width: 100%;
-  text-align: center;
-  color: white;
-  text-shadow: 1px 1px 3px black;
-  font-size: 13px;
-  pointer-events: none;
-}
-
-#error {
-  position: absolute;
-  inset: 20px;
-  color: white;
-  z-index: 5;
-  display: none;
-}
-@media (orientation: portrait) { #hud { left: 18px; right: auto; top: 255px; } }
-@media (orientation: landscape) { #hud { left: 390px; right: auto; } }
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; background: #87ceeb; }
+#flight { position:absolute; top:8px; left:50%; transform:translateX(-50%); color:#fff; background:rgba(0,0,0,.6); padding:6px 12px; border-radius:6px; font-size:13px; text-align:center; width:max-content; max-width:60vw; z-index:3; }
+#hud { position:absolute; pointer-events:none; right:12px; top:64px; max-width:190px; color:white; background:rgba(0,0,0,.55); padding:12px; border-radius:8px; font-size:13px; z-index:2; }
+#help { position:absolute; bottom:15px; width:100%; text-align:center; color:white; text-shadow:1px 1px 3px black; font-size:13px; pointer-events:none; }
+#error { position:absolute; inset:20px; color:white; z-index:5; display:none; }
+@media (orientation: portrait) { #hud { left:18px; right:auto; top:255px; } }
+@media (orientation: landscape) { #hud { left:390px; right:auto; } }
 </style>
 
 <script type="importmap">
@@ -71,28 +27,22 @@ body {
 }
 </script>
 </head>
-
 <body>
-
 <div id="hud">
   <strong>DANTAS FLIGHT SIMULATOR</strong><br>
   DFS — Versão inicial<br>
   Motor gráfico: Three.js<br>
   Cenário: Teste 3D
 </div>
-
 <div id="flight"></div>
-
-<div id="help">
-  
-</div>
-
+<div id="help"></div>
 <div id="error"></div>
 
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import { createHUD } from './src/ui/hud.js';
+import { createCameraController } from './src/ui/camera.js';
 import { setupThrottle } from './src/controls/throttle.js';
 import { createEngineSystem } from './src/physics/engine.js';
 import { setupIgnition } from './src/controls/ignition.js';
@@ -106,7 +56,7 @@ import { setupOrientation } from './src/ui/orientation.js';
 import { addAirport } from './src/world/airport.js';
 import { createTerrain } from './src/world/terrain.js';
 import { createCloudLayer } from './src/world/clouds.js';
-  
+
 try {
   setupOrientation();
   const hud = createHUD();
@@ -116,20 +66,17 @@ try {
   scene.fog = new THREE.Fog(0x87ceeb, 800, 7000);
 
   const camera = new THREE.PerspectiveCamera(
-    65,
-    window.innerWidth / window.innerHeight,
-    0.5,
-    9000
+    65, window.innerWidth / window.innerHeight, 0.5, 9000
   );
-
   camera.position.set(0, 85, 180);
   camera.lookAt(0, 0, -100);
+
+  const cameraController = createCameraController({ THREE, camera, scene });
 
   const renderer = new THREE.WebGLRenderer({
     antialias: false,
     powerPreference: 'high-performance'
   });
-
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -137,17 +84,13 @@ try {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-
   document.body.appendChild(renderer.domElement);
 
-  // Iluminação
   const sunlight = new THREE.DirectionalLight(0xffffff, 2);
   sunlight.position.set(-100, 200, 100);
   sunlight.castShadow = true;
   const shadowMapSize = navigator.maxTouchPoints > 0 ||
-    window.matchMedia('(pointer: coarse)').matches
-      ? 1024
-      : 2048;
+    window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
   sunlight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
   sunlight.shadow.camera.left = -8000;
   sunlight.shadow.camera.right = 8000;
@@ -159,163 +102,112 @@ try {
   sunlight.shadow.bias = -0.0001;
   sunlight.shadow.normalBias = 0.5;
   scene.add(sunlight);
-
-  scene.add(new THREE.HemisphereLight(
-    0xcceeff,
-    0x667755,
-    1.5
-  ));
+  scene.add(new THREE.HemisphereLight(0xcceeff, 0x667755, 1.5));
 
   scene.add(createTerrain(THREE));
   addAirport(scene, THREE);
   const cloudLayer = createCloudLayer(scene, THREE);
 
-  // Montanhas simples no horizonte
   const mountainMaterial = new THREE.MeshStandardMaterial({
-    color: 0x657c61,
-    roughness: 1
+    color: 0x657c61, roughness: 1
   });
-
   for (let i = 0; i < 22; i++) {
     const height = 35 + Math.random() * 65;
-
     const mountain = new THREE.Mesh(
-      new THREE.ConeGeometry(
-        35 + Math.random() * 35,
-        height,
-        6
-      ),
+      new THREE.ConeGeometry(35 + Math.random() * 35, height, 6),
       mountainMaterial
     );
-
     mountain.position.set(
-      (i - 11) * 100,
-      height / 2 - 1,
-      -3500 - Math.random() * 300
+      (i - 11) * 100, height / 2 - 1, -3500 - Math.random() * 300
     );
-
     scene.add(mountain);
   }
 
-  // Carregamento do Cessna 172
+  const aircraftLoader = new GLTFLoader();
+  let aircraft = null;
 
-const aircraftLoader = new GLTFLoader();
+  const engine = createEngineSystem(cessna172Config.engine);
+  const engineInstruments = createEngineInstruments(cessna172Config.instruments);
+  const fuelSystem = createFuelSystem(cessna172Config.fuel);
 
-let aircraft = null;
+  const fuelPanel = setupFuelSelector((position) => {
+    fuelSystem.setSelector(position);
+  });
 
-const engine = createEngineSystem(
-  cessna172Config.engine
-);
-const engineInstruments = createEngineInstruments(
-  cessna172Config.instruments
-);
-
-const fuelSystem = createFuelSystem(
-  cessna172Config.fuel
-);
-
-const fuelPanel = setupFuelSelector((position) => {
-  fuelSystem.setSelector(position);
-});
-  
-// Sistema de ignição e partida
-const ignitionPanel = setupIgnition(
-  (position) => {
-    engine.setIgnition(position);
-  },
-  () => {
-    const started = engine.start(
-  fuelSystem.hasFuel()
-);
-
-    if (!started) {
-      console.log(
-        'Partida não autorizada. Selecione BOTH e tente novamente.'
-      );
+  const ignitionPanel = setupIgnition(
+    (position) => engine.setIgnition(position),
+    () => {
+      const started = engine.start(fuelSystem.hasFuel());
+      if (!started) {
+        console.log('Partida não autorizada. Selecione BOTH e tente novamente.');
+      }
     }
-  }
-);
+  );
 
-// Integração da manete com o motor
-setupThrottle((power) => {
-  engine.setThrottle(power);
-});
+  setupThrottle((power) => engine.setThrottle(power));
 
-// Sistema de tempo da física
-const PHYSICS_DT = 1 / 120;
-const MAX_FRAME_DT = 0.1;
-const MAX_PHYSICS_STEPS = 12;
+  const PHYSICS_DT = 1 / 120;
+  const MAX_FRAME_DT = 0.1;
+  const MAX_PHYSICS_STEPS = 12;
+  let physicsAccumulator = 0;
+  let shadowMapAccumulator = 0;
+  let lastFrameTime = null;
 
-let physicsAccumulator = 0;
-let shadowMapAccumulator = 0;
-let lastFrameTime = null;
+  const flight = createFlightModel(
+    { x: 0, z: 50 }, cessna172Config.propeller
+  );
+  const previous = new THREE.Vector3();
+  const current = new THREE.Vector3();
 
-const flight = createFlightModel(
-  { x: 0, z: 50 },
-  cessna172Config.propeller
-);
-const previous = new THREE.Vector3();
-const current = new THREE.Vector3();
+  const controls = setupFlightControls({
+    onReset() {
+      flight.reset();
+      current.set(flight.state.x, 0, flight.state.z);
+      previous.copy(current);
+    },
+    systemPanels: [ignitionPanel.panel, fuelPanel.panel]
+  });
+  current.set(flight.state.x, 0, flight.state.z);
+  previous.copy(current);
 
-const controls = setupFlightControls({
-  onReset() {
-    flight.reset();
-    current.set(flight.state.x, 0, flight.state.z);
-    previous.copy(current);
-  },
-  systemPanels: [
-  ignitionPanel.panel,
-  fuelPanel.panel
-]
-});
-current.set(flight.state.x, 0, flight.state.z);
-previous.copy(current);
+  aircraftLoader.load(
+    cessna172Config.modelPath,
+    function (gltf) {
+      const model = gltf.scene;
+      model.rotation.y = Math.PI;
+      model.traverse((child) => {
+        if (child.isMesh) child.castShadow = true;
+      });
 
-aircraftLoader.load(
-  cessna172Config.modelPath,
+      const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+      model.scale.setScalar(11 / Math.max(size.x, size.y, size.z));
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      model.position.set(-center.x, -box.min.y, -center.z);
 
-  function (gltf) {
-    const model = gltf.scene;
-    model.rotation.y = Math.PI;
-    model.traverse((child) => {
-      if (child.isMesh) child.castShadow = true;
-    });
+      aircraft = new THREE.Group();
+      aircraft.rotation.order = 'YXZ';
+      aircraft.add(model);
+      scene.add(aircraft);
 
-    // Escala pela envergadura real (11 m) e apoia as rodas no solo
-    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
-    model.scale.setScalar(11 / Math.max(size.x, size.y, size.z));
-    const box = new THREE.Box3().setFromObject(model);
-    const center = box.getCenter(new THREE.Vector3());
-    model.position.set(-center.x, -box.min.y, -center.z);
+      cameraController.setAircraft(aircraft, model);
+      hud.setAircraftStatus('Aeronave: ' + cessna172Config.name + ' carregado');
+      console.log('Cessna 172 carregado com sucesso!');
+    },
+    undefined,
+    function (error) {
+      hud.setAircraftStatus('Erro ao carregar o Cessna 172');
+      console.error('Erro no modelo:', error);
+    }
+  );
 
-    aircraft = new THREE.Group();
-    aircraft.rotation.order = 'YXZ';
-    aircraft.add(model);
-    scene.add(aircraft);
-
-    hud.setAircraftStatus(
-  'Aeronave: ' + cessna172Config.name + ' carregado'
-);
-    console.log('Cessna 172 carregado com sucesso!');
-  },
-
-  undefined,
-
-  function (error) {
-    hud.setAircraftStatus('Erro ao carregar o Cessna 172');
-    console.error('Erro no modelo:', error);
-  }
-);
-  
-  
-  // Câmera com rotação e zoom por gestos
+  // Câmera externa: gestos continuam disponíveis nesse modo.
   let lastX = 0;
   let lastY = 0;
   let angle = 0;
   let elevation = 0.25;
   let cameraDistance = 30;
   let pinchDistance = 0;
-
   const sensitivity = 0.004;
   const pointers = new Map();
 
@@ -324,17 +216,14 @@ aircraftLoader.load(
   function getPinchDistance() {
     const points = Array.from(pointers.values());
     if (points.length < 2) return 0;
-
     const dx = points[0].x - points[1].x;
     const dy = points[0].y - points[1].y;
-
     return Math.hypot(dx, dy);
   }
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     renderer.domElement.setPointerCapture(e.pointerId);
-
     if (pointers.size === 1) {
       lastX = e.clientX;
       lastY = e.clientY;
@@ -345,67 +234,46 @@ aircraftLoader.load(
 
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
-
     if (pointers.size >= 2) {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
       const newDistance = getPinchDistance();
-
       if (pinchDistance > 0) {
         cameraDistance -= (newDistance - pinchDistance) * 0.15;
-        cameraDistance = THREE.MathUtils.clamp(
-          cameraDistance, 15, 120
-        );
+        cameraDistance = THREE.MathUtils.clamp(cameraDistance, 15, 120);
       }
-
       pinchDistance = newDistance;
       return;
     }
-
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
-
     angle -= dx * sensitivity;
     elevation += dy * sensitivity;
-
     elevation = THREE.MathUtils.clamp(elevation, -0.2, 0.9);
-
     lastX = e.clientX;
     lastY = e.clientY;
-
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
 
   function stopDragging(e) {
     pointers.delete(e.pointerId);
     pinchDistance = pointers.size === 2 ? getPinchDistance() : 0;
-
     if (pointers.size === 1) {
       const remaining = Array.from(pointers.values())[0];
       lastX = remaining.x;
       lastY = remaining.y;
     }
   }
-
   renderer.domElement.addEventListener('pointerup', stopDragging);
   renderer.domElement.addEventListener('pointercancel', stopDragging);
   renderer.domElement.addEventListener('lostpointercapture', stopDragging);
 
   function animate(timestamp) {
-
     requestAnimationFrame(animate);
-
-    // Controle do tempo real
-    if (lastFrameTime === null) {
-        lastFrameTime = timestamp;
-    }
+    if (lastFrameTime === null) lastFrameTime = timestamp;
 
     let frameTime = (timestamp - lastFrameTime) / 1000;
     lastFrameTime = timestamp;
-
-    frameTime = THREE.MathUtils.clamp(
-        frameTime, 0, MAX_FRAME_DT
-    );
+    frameTime = THREE.MathUtils.clamp(frameTime, 0, MAX_FRAME_DT);
 
     cloudLayer.update(frameTime);
     shadowMapAccumulator += frameTime;
@@ -413,17 +281,12 @@ aircraftLoader.load(
       renderer.shadowMap.needsUpdate = true;
       shadowMapAccumulator = 0;
     }
-
     physicsAccumulator += frameTime;
 
-    // Física com passo fixo de 120 Hz
-if (aircraft) {
-    let physicsSteps = 0;
-
-    while (
-        physicsAccumulator >= PHYSICS_DT &&
-        physicsSteps < MAX_PHYSICS_STEPS
-    ) {
+    if (aircraft) {
+      let physicsSteps = 0;
+      while (physicsAccumulator >= PHYSICS_DT &&
+             physicsSteps < MAX_PHYSICS_STEPS) {
         previous.copy(current);
         const deltaTime = PHYSICS_DT;
         const engineState = engine.update(
@@ -433,73 +296,54 @@ if (aircraft) {
           engineState.rpm, engineState.running, engineState.starting
         );
 
-const instrumentState = engineInstruments.update(
-  deltaTime,
-  engineState
-);
+        const instrumentState = engineInstruments.update(deltaTime, engineState);
+        hud.updateEngineInstruments(instrumentState);
+        const fuelState = fuelSystem.consume(
+          deltaTime, instrumentState.fuelFlowKgPerHour
+        );
+        hud.updateFuel(fuelState);
 
-hud.updateEngineInstruments(instrumentState);
-
-const fuelState = fuelSystem.consume(
-  deltaTime,
-  instrumentState.fuelFlowKgPerHour
-);
-
-hud.updateFuel(fuelState);
-
-const thrustPower = engineState.power;
-const s = flight.update(deltaTime, thrustPower, controls);
-current.set(s.x, s.y, s.z);
-
+        const thrustPower = engineState.power;
+        const s = flight.update(deltaTime, thrustPower, controls);
+        current.set(s.x, s.y, s.z);
         physicsAccumulator -= PHYSICS_DT;
         physicsSteps++;
+      }
+
+      if (physicsSteps >= MAX_PHYSICS_STEPS) physicsAccumulator = 0;
+      const s = flight.state;
+      const alpha = physicsAccumulator / PHYSICS_DT;
+      aircraft.position.lerpVectors(previous, current, alpha);
+      aircraft.rotation.set(s.pitch, -s.heading, -s.bank);
+      hud.updateFlight(s);
     }
 
-    // Evita acumular atraso excessivo
-    if (physicsSteps >= MAX_PHYSICS_STEPS) {
-        physicsAccumulator = 0;
-    }
-
-    const s = flight.state;
-    const alpha = physicsAccumulator / PHYSICS_DT;
-    aircraft.position.lerpVectors(previous, current, alpha);
-    aircraft.rotation.set(s.pitch, -s.heading, -s.bank);
-    hud.updateFlight(s);
-}
-
-    // Câmera segue atrás do avião
     const target = aircraft ? aircraft.position : current;
-    const yaw = angle - flight.state.heading;
-    camera.position.set(
-      target.x + Math.sin(yaw) * cameraDistance,
-      Math.max(1.5, target.y + elevation * cameraDistance),
-      target.z + Math.cos(yaw) * cameraDistance
-    );
-    camera.lookAt(target.x, target.y + 2, target.z);
+    cameraController.update({
+      target,
+      angle,
+      elevation,
+      distance: cameraDistance,
+      heading: flight.state.heading
+    });
 
     renderer.render(scene, camera);
   }
 
-  // Reinicia o relógio ao retornar à página
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
-    lastFrameTime = null;
-    physicsAccumulator = 0;
-  }
-});
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      lastFrameTime = null;
+      physicsAccumulator = 0;
+    }
+  });
 
   requestAnimationFrame(animate);
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-
-    renderer.setSize(
-      window.innerWidth,
-      window.innerHeight
-    );
+    renderer.setSize(window.innerWidth, window.innerHeight);
   });
-
 } catch (error) {
   const box = document.getElementById('error');
   box.style.display = 'block';
@@ -507,6 +351,5 @@ document.addEventListener('visibilitychange', () => {
   console.error(error);
 }
 </script>
-
 </body>
 </html>
