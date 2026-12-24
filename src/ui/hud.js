@@ -251,38 +251,49 @@ export function createHUD() {
       }
     }
 
-    /* Tema limpo: barra superior translúcida, PFD compacto embaixo */
+    /* Tema DFS: barra embaixo, controles nas laterais */
     body #dfs-flight-strip {
-      top: 0; bottom: auto; left: 0; right: 0; min-height: 52px;
-      padding: max(4px, env(safe-area-inset-top)) 150px 4px 12px;
-      background: linear-gradient(rgba(8,14,22,.72), rgba(8,14,22,.35));
-      border: 0; border-radius: 0; box-shadow: none; z-index: 30;
+      left: 10px; right: 10px; bottom: 8px; min-height: 44px; padding: 2px 8px;
+      background: rgba(10,30,48,.62); border: 0; border-top: 2px solid #4fd1e8;
+      border-radius: 6px; box-shadow: none; z-index: 30;
       font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums;
     }
-    body .dfs-strip-item + .dfs-strip-item { border-left: 1px solid rgba(255,255,255,.14); }
-    body .dfs-strip-label { font-size: 9px; color: #9fd4ff; margin-bottom: 1px; }
-    body .dfs-strip-value { font-size: clamp(14px, 2.6vw, 22px); font-weight: 600; }
+    body .dfs-strip-label { display: inline; margin-right: 5px; color: #8fe3f2; font-size: 9px; }
+    body .dfs-strip-value { display: inline; font-size: clamp(13px, 2.2vw, 19px); font-weight: 600; }
     body #dfs-aircraft-status { display: none; }
-    body #dfs-warning { top: 62px; border-radius: 20px; z-index: 40; }
-    body #dfs-engine-panel, body #dfs-fuel-panel {
-      background: rgba(8,14,22,.5); border-color: rgba(255,255,255,.1); border-radius: 8px;
+    body #dfs-warning { top: 150px; z-index: 40; }
+    body #dfs-engine-panel { left: 100px; top: 8px; background: rgba(10,30,48,.7); }
+    body #dfs-fuel-panel { right: 90px; top: 8px; background: rgba(10,30,48,.7); }
+    body #pfd { top: 8px; bottom: auto; width: min(260px, 32vw); opacity: .85; box-shadow: none; }
+    body #throttle {
+      left: max(10px, env(safe-area-inset-left)) !important; right: auto !important;
+      bottom: 62px !important; transform: scale(.8); transform-origin: bottom left;
+      background: rgba(10,30,48,.55) !important; border: 1px solid rgba(143,227,242,.3) !important;
+      box-shadow: none !important;
     }
-    body #pfd {
-      top: auto; bottom: 8px; width: min(280px, 36vw);
-      opacity: .9; box-shadow: none; border-color: rgba(255,255,255,.15);
+    body #rudder {
+      position: fixed; left: 108px; bottom: 66px; width: min(200px, 26vw); height: 40px;
+      margin: 0; accent-color: #4fd1e8; touch-action: none; z-index: 900;
     }
-    body #stick { background: rgba(8,14,22,.3); border: 1px solid rgba(255,255,255,.45); }
-    body #stick i { background: rgba(255,255,255,.85); }
+    body #stick {
+      left: auto; right: 90px; bottom: 66px; width: 130px; height: 130px;
+      background: rgba(10,30,48,.25); border: 1px solid rgba(255,255,255,.4);
+    }
+    body #stick i { left: 42px; top: 42px; background: rgba(255,255,255,.88); }
     body #keys {
-      left: auto; right: max(10px, env(safe-area-inset-right));
-      grid-template-columns: 62px 62px; gap: 6px;
+      left: auto; bottom: auto; top: 52px; right: max(8px, env(safe-area-inset-right));
+      grid-template-columns: 74px; gap: 4px;
     }
     body #keys button, body #sys {
-      background: rgba(8,14,22,.5); border: 1px solid rgba(255,255,255,.22);
-      border-radius: 22px; min-width: 62px; min-height: 42px;
+      min-width: 74px; width: 74px; min-height: 40px; padding: 0 2px;
+      background: rgba(10,30,48,.6); border: 1px solid rgba(143,227,242,.25); border-radius: 6px;
     }
-    body #keys button.on { background: rgba(190,45,45,.8); }
-    body #sys { top: max(7px, env(safe-area-inset-top)); min-height: 38px; }
+    body #sys { top: 8px; right: max(8px, env(safe-area-inset-right)); min-height: 38px; }
+    body #keys #brake {
+      position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: 72px;
+      width: 66px; min-width: 66px; height: 66px; border-radius: 50%; border: 2px solid #ff8b7a;
+    }
+    body #keys #brake.on { background: rgba(190,45,45,.85); }
   `;
 
   document.head.appendChild(style);
