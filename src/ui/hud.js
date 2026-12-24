@@ -250,6 +250,39 @@ export function createHUD() {
         min-height: 39px;
       }
     }
+
+    /* Tema limpo: barra superior translúcida, PFD compacto embaixo */
+    body #dfs-flight-strip {
+      top: 0; bottom: auto; left: 0; right: 0; min-height: 52px;
+      padding: max(4px, env(safe-area-inset-top)) 150px 4px 12px;
+      background: linear-gradient(rgba(8,14,22,.72), rgba(8,14,22,.35));
+      border: 0; border-radius: 0; box-shadow: none; z-index: 30;
+      font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums;
+    }
+    body .dfs-strip-item + .dfs-strip-item { border-left: 1px solid rgba(255,255,255,.14); }
+    body .dfs-strip-label { font-size: 9px; color: #9fd4ff; margin-bottom: 1px; }
+    body .dfs-strip-value { font-size: clamp(14px, 2.6vw, 22px); font-weight: 600; }
+    body #dfs-aircraft-status { display: none; }
+    body #dfs-warning { top: 62px; border-radius: 20px; z-index: 40; }
+    body #dfs-engine-panel, body #dfs-fuel-panel {
+      background: rgba(8,14,22,.5); border-color: rgba(255,255,255,.1); border-radius: 8px;
+    }
+    body #pfd {
+      top: auto; bottom: 8px; width: min(280px, 36vw);
+      opacity: .9; box-shadow: none; border-color: rgba(255,255,255,.15);
+    }
+    body #stick { background: rgba(8,14,22,.3); border: 1px solid rgba(255,255,255,.45); }
+    body #stick i { background: rgba(255,255,255,.85); }
+    body #keys {
+      left: auto; right: max(10px, env(safe-area-inset-right));
+      grid-template-columns: 62px 62px; gap: 6px;
+    }
+    body #keys button, body #sys {
+      background: rgba(8,14,22,.5); border: 1px solid rgba(255,255,255,.22);
+      border-radius: 22px; min-width: 62px; min-height: 42px;
+    }
+    body #keys button.on { background: rgba(190,45,45,.8); }
+    body #sys { top: max(7px, env(safe-area-inset-top)); min-height: 38px; }
   `;
 
   document.head.appendChild(style);
