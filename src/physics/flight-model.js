@@ -51,6 +51,11 @@ export function createFlightModel(start, propellerConfig = {}) {
 
     // Atitude
     s.pitch += c.pitch * 14 * D2R * authority * dt;
+    // Estabilidade longitudinal: no ar, o nariz busca o ângulo de ataque compensado
+    if (!s.onGround) {
+      const trimAlpha = clamp(c.trim ?? 4, -1, 12) * D2R;
+      s.pitch += (trimAlpha - alpha) * authority * dt;
+    }
     if (c.roll !== 0) s.bank += c.roll * 35 * D2R * authority * dt;
     else s.bank -= s.bank * Math.min(1, 0.8 * dt); // asas voltam ao nível
     s.bank = clamp(s.bank, -60 * D2R, 60 * D2R);
