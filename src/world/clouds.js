@@ -7,6 +7,44 @@ function createRandom(seed) {
   };
 }
 
+function interpolate(a, b, amount) {
+  return a + (b - a) * amount;
+}
+
+function noise3D(x, y, z) {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const z0 = Math.floor(z);
+  const x1 = x0 + 1;
+  const y1 = y0 + 1;
+  const z1 = z0 + 1;
+  const smooth = (value) => value * value * (3 - 2 * value);
+  const tx = smooth(x - x0);
+  const ty = smooth(y - y0);
+  const tz = smooth(z - z0);
+  const hash = (ix, iy, iz) => {
+    const value = Math.sin(ix * 127.1 + iy * 311.7 + iz * 74.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  const x00 = interpolate(hash(x0, y0, z0), hash(x1, y0, z0), tx);
+  const x10 = interpolate(hash(x0, y1, z0), hash(x1, y1, z0), tx);
+  const x01 = interpolate(hash(x0, y0, z1), hash(x1, y0, z1), tx);
+  const x11 = interpolate(hash(x0, y1, z1), hash(x1, y1, z1), tx);
+
+  return interpolate(
+    interpolate(x00, x10, ty),
+    interpolate(x01, x11, ty),
+    tz
+  );
+}
+
+export function cloudPuffRadius(x, y, z) {
+  const broadNoise = noise3D(x * 3.2, y * 3.2, z * 3.2);
+  const detailNoise = noise3D(x * 7.5, y * 7.5, z * 7.5);
+
+  return 0.88 + broadNoise * 0.16 + detailNoise * 0.08;
+}
+
 const CLOUD_TYPES = [
   {
     type: 'stratocumulus',
@@ -135,7 +173,23 @@ export function generateCloudLayers(seed = 1729) {
 
 export function createCloudLayer(scene, THREE) {
   const layers = generateCloudLayers();
-  const geometry = new THREE.SphereGeometry(1, 10, 7);
+  const lowDetail = window.matchMedia('(pointer: coarse)').matches;
+  const geometry = new THREE.SphereGeometry(
+    1,
+    lowDetail ? 10 : 16,
+    lowDetail ? 7 : 12
+  );
+  const vertices = geometry.attributes.position;
+
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i);
+    const y = vertices.getY(i);
+    const z = vertices.getZ(i);
+    const radius = cloudPuffRadius(x, y, z);
+    vertices.setXYZ(i, x * radius, y * radius, z * radius);
+  }
+
+  geometry.computeVertexNormals();
   const up = new THREE.Vector3(0, 1, 0);
   const meshes = layers.map((layer) => {
     const material = new THREE.MeshStandardMaterial({
