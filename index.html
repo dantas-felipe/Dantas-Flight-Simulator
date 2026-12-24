@@ -103,6 +103,8 @@ import { createFlightModel } from './src/physics/flight-model.js';
 import { setupFlightControls } from './src/controls/flight-controls.js';
 import { cessna172Config } from './src/aircraft/cessna172.js';
 import { setupOrientation } from './src/ui/orientation.js';
+import { addAirport } from './src/world/airport.js';
+import { createTerrain } from './src/world/terrain.js';
   
 try {
   setupOrientation();
@@ -144,51 +146,8 @@ try {
     1.5
   ));
 
-  // Terreno
-  const groundGeometry = new THREE.PlaneGeometry(40000, 40000);
-  const groundMaterial = new THREE.MeshStandardMaterial({
-    color: 0x527d43,
-    roughness: 1
-  });
-
-  const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -1;
-  scene.add(ground);
-
-  // Pista de pouso
-  const runway = new THREE.Mesh(
-    new THREE.BoxGeometry(24, 0.5, 650),
-    new THREE.MeshStandardMaterial({
-      color: 0x34383c,
-      roughness: 0.95
-    })
-  );
-
-  runway.position.set(0, 0, -250);
-  scene.add(runway);
-
-  // Laterais da pista
-  for (const x of [-11, 11]) {
-    const line = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 0.08, 640),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
-    );
-
-    line.position.set(x, 0.3, -250);
-    scene.add(line);
-  }
-
-  // Marcas centrais
-  for (let z = 50; z > -570; z -= 35) {
-    const mark = new THREE.Mesh(
-      new THREE.BoxGeometry(0.6, 0.08, 18),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
-    );
-
-    mark.position.set(0, 0.32, z);
-    scene.add(mark);
-  }
+  scene.add(createTerrain(THREE));
+  addAirport(scene, THREE);
 
   // Montanhas simples no horizonte
   const mountainMaterial = new THREE.MeshStandardMaterial({
